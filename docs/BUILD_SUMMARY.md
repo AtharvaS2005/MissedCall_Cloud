@@ -43,7 +43,7 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 6. Made it usable without learning commands: a numbered menu, Hindi/Marathi/English in either script, `bachao` for SOS.
 7. Added community water and train reports, and live impact measurement (`/stats`, web panel, CloudWatch dashboard).
 8. Added official disaster alerts (NDMA SACHET, polled every 15 minutes by EventBridge Scheduler, with SMS subscriptions), bank-fraud guidance that switches to the new RBI rule on 1 Jan 2027, rural jobs wages for every state, ration entitlement, PIN lookup, the UGC fake-university check and a below-MSP flag on mandi prices.
-9. Wrote 353 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
+9. Wrote 355 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
 
 ### Scope and honesty
 - There is no official live API for Mumbai suburban trains or ward water supply. Community reports fill the gap and are always labelled unverified.
@@ -51,6 +51,31 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 - No personal status checks (they need OTPs or logins), and no certificate fees (not on official pages).
 - SOS is not an emergency service; every reply points to 112.
 - The Android gateway is for the pilot. The production route (SNS with a TRAI DLT template) is coded but not registered.
+
+### AWS architecture
+
+```mermaid
+flowchart TD
+    Web[Browser handset] --> API[Amazon API Gateway HTTP API]
+    Phone[Physical handset] <-->|Cellular SMS| Gateway[TextBee Android gateway]
+    Gateway -->|Signed webhook| API
+    CloudFront[Amazon CloudFront] -->|Serves frontend| Web
+    S3[Amazon S3] -->|Frontend files| CloudFront
+    API -->|POST webhook| Ingest[AWS Lambda ingest]
+    Ingest --> Queue[Amazon SQS]
+    Queue --> Worker[AWS Lambda worker]
+    Queue -->|Failed queue jobs| DLQ[SQS dead-letter queue]
+    Worker -->|Physical SMS reply| Gateway
+    Worker -->|Grounded tool-use assistant| Bedrock[Amazon Bedrock Nova Lite + Guardrails]
+    Ingest -->|Rate counter| DynamoDB[Amazon DynamoDB]
+    Worker -->|Cache, context and traces| DynamoDB
+    API -->|GET traces| Telemetry[AWS Lambda telemetry]
+    Telemetry -->|Reads public traces| DynamoDB
+    Scheduler[EventBridge Scheduler] --> Poller[AWS Lambda alert poller]
+    Poller --> DynamoDB
+    Poller -->|Subscriber SMS| Gateway
+    Worker --> Logs[Amazon CloudWatch Logs and metrics]
+```
 
 ### Links
 - [Live prototype](https://d2c7qf5fnxe561.cloudfront.net/)

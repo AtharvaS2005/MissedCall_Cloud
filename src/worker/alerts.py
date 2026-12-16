@@ -247,6 +247,8 @@ def answer(table: Any, place: str, now: float | None = None) -> str:
         except Exception:
             pass
     label = subs_label(norm_place(place))
+    if not state["polled_at"] or now - state["polled_at"] > STALE_SECONDS:
+        return f"Cannot verify current alerts for {label}: NDMA SACHET is unavailable. Try again later. Emergency 112."
     hits = [a for a in state["active"] if a["expires_at"] > now and covers(a, place)]
     if not hits:
         checked = datetime.fromtimestamp(state["polled_at"] or now, IST).strftime("%H:%M")
