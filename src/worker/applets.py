@@ -133,7 +133,7 @@ def classify_intent(raw_text: str, channel: str = "SMS") -> dict[str, Any]:
         intent = "HELP"
     # Versioned keys invalidate pre-live prices and avoid Unicode/truncated-query collisions.
     key = hashlib.sha256(json.dumps(params, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    if intent in {"MANDI", "WEATHER"}:
+    if intent in {"MANDI", "WEATHER", "ASK"}:
         key += "#" + india_today().isoformat()
     return {"intent": intent, "cache_pk": f"CACHE#{intent}#LIVE_V1#{key}",
             "ttl_seconds": ttl, "params": params, "normalized_query": cmd}

@@ -268,12 +268,16 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
             bedrock_used = False
             tokens_used, in_tokens, out_tokens = 0, 0, 0
             query = route["params"].get("query", "")
-            if intent == "ASK" and not query.startswith(("FOLLOWUP ", "CHAT ")):
+            if intent == "ASK" and not query.startswith("FOLLOWUP "):
                 from assistant import answer_free_text
                 assistant_result = answer_free_text(raw_text, lang_mode)
                 raw_llm_reply = assistant_result["reply"]
                 in_tokens, out_tokens = assistant_result["in_tokens"], assistant_result["out_tokens"]
                 tokens_used = in_tokens + out_tokens
+                if "get_weather" in assistant_result["tools_used"]:
+                    route["ttl_seconds"] = 10800
+                elif "get_mandi_price" in assistant_result["tools_used"]:
+                    route["ttl_seconds"] = 21600
                 bedrock_used = True
                 # Input script wins over the emulator's default language hint.
                 allow_unicode = any("\u0900" <= ch <= "\u097f" for ch in raw_llm_reply)
