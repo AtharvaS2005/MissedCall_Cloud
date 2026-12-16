@@ -47,9 +47,19 @@ class FakeTable:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
         self.items[key] = dict(Item)
 
-    def update_item(self, Key, ExpressionAttributeValues, **_):
+    def update_item(self, Key, ExpressionAttributeValues, UpdateExpression="", ExpressionAttributeNames=None, **_):
         key = (Key["PK"], Key["SK"])
         item = self.items.setdefault(key, {"PK": Key["PK"], "SK": Key["SK"]})
+        if UpdateExpression.startswith("ADD #k0"):  # impact counters: "ADD #k0 :v0, ... [SET #ttl = :ttl]"
+            names, values = ExpressionAttributeNames or {}, ExpressionAttributeValues
+            add, _, set_part = UpdateExpression[4:].partition(" SET ")
+            for pair in add.split(", "):
+                k, v = pair.split()
+                item[names[k]] = item.get(names[k], 0) + values[v]
+            if set_part:
+                k, v = set_part.split(" = ")
+                item[names[k]] = values[v]
+            return {"Attributes": item}
         item["query_count"] = item.get("query_count", 0) + ExpressionAttributeValues[":inc"]
         item.setdefault("expires_at", ExpressionAttributeValues[":ttl"])
         return {"Attributes": {"query_count": item["query_count"]}}

@@ -232,6 +232,12 @@ Resources:
             ApiId: !Ref MissedCallHttpApi
             Path: /health
             Method: GET
+        StatsGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MissedCallHttpApi
+            Path: /stats
+            Method: GET
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref CoreTable
@@ -319,7 +325,41 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
 
+  ImpactDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${AWS::StackName}-impact"
+      DashboardBody: !Sub
+        - |
+          {"widgets": [
+            {"type": "metric", "x": 0, "y": 0, "width": 8, "height": 6, "properties": {
+              "title": "Questions answered", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "view": "timeSeries",
+              "metrics": [["MissedCallCloud", "Answered", {"label": "All answers"}], [".", "RealPhone", {"label": "From real phones"}], [".", "SosAlerts", {"label": "SOS contacts alerted"}]]}},
+            {"type": "metric", "x": 8, "y": 0, "width": 8, "height": 6, "properties": {
+              "title": "Reply time (ms)", "region": "${AWS::Region}", "period": 300, "view": "timeSeries",
+              "metrics": [["MissedCallCloud", "ReplyLatency", {"stat": "Average", "label": "Average"}], ["...", {"stat": "p90", "label": "p90"}]]}},
+            {"type": "metric", "x": 16, "y": 0, "width": 8, "height": 6, "properties": {
+              "title": "Bedrock tokens used", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "view": "timeSeries",
+              "metrics": [["MissedCallCloud", "BedrockTokens"]]}},
+            {"type": "metric", "x": 0, "y": 6, "width": 8, "height": 6, "properties": {
+              "title": "Lambda errors", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "view": "timeSeries",
+              "metrics": [["AWS/Lambda", "Errors", "FunctionName", "${Worker}", {"label": "Worker"}], ["...", "${Ingest}", {"label": "Ingest"}]]}},
+            {"type": "metric", "x": 8, "y": 6, "width": 8, "height": 6, "properties": {
+              "title": "Failed messages (dead-letter queue)", "region": "${AWS::Region}", "stat": "Maximum", "period": 300, "view": "timeSeries",
+              "metrics": [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${Dlq}"]]}},
+            {"type": "metric", "x": 16, "y": 6, "width": 8, "height": 6, "properties": {
+              "title": "Messages in", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "view": "timeSeries",
+              "metrics": [["AWS/SQS", "NumberOfMessagesSent", "QueueName", "${Queue}"]]}}
+          ]}
+        - Worker: !Ref WorkerFunction
+          Ingest: !Ref IngestFunction
+          Dlq: !GetAtt QueryDLQ.QueueName
+          Queue: !GetAtt QueryQueue.QueueName
+
 Outputs:
+  ImpactDashboardURL:
+    Description: CloudWatch dashboard with live impact and health metrics
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards/dashboard/${AWS::StackName}-impact"
   ApiEndpoint:
     Description: HTTP API Gateway endpoint URL
     Value: !Sub "https://${MissedCallHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

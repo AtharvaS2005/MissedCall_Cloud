@@ -25,6 +25,7 @@ from applets import FOLLOWUP_ALIASES, SCHEME_COMMANDS, build_deterministic_fallb
 from gsm_guard import sanitize_and_fit_sms
 import community
 import safety
+import stats
 import understand
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
@@ -161,7 +162,7 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
     if result["fanout"]:
         steps.append("SOS_FANOUT")
     steps.extend(["GSM_GUARD", "SMS_OUT"])
-    ddb.put_item(Item={
+    trace_item = {
         "PK": f"{'PRIVATE_TRACE' if real_phone else 'TRACE'}#{datetime.now(timezone.utc).strftime('%Y-%m-%d')}",
         "SK": f"TS#{int(time.time() * 1000)}#{trace_id[:8]}",
         "trace_id": trace_id,
@@ -185,7 +186,9 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
         "sos_alert_status": fanout_status,
         "pipeline_steps": steps,
         "expires_at": now_epoch + 604800,
-    })
+    }
+    ddb.put_item(Item=trace_item)
+    stats.record(ddb, trace_item)
 
 
 def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
@@ -232,6 +235,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                 send_direct(job, phone, report, textbee_sms_id, t0, "DDB_REPORTS", raw_text)
             continue
         # Free-form price/weather messages in any script become commands; everything else is unchanged.
+        original_text = raw_text  # what the person typed, shown in traces and counted by script
         raw_text = understand.normalize(raw_text)
 
         now_epoch = int(time.time())
@@ -379,14 +383,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         epoch_ms = int(time.time() * 1000)
 
-        ddb.put_item(
-            Item={
+        trace_item = {
                 "PK": f"{'PRIVATE_TRACE' if textbee_sms_id else 'TRACE'}#{today_str}",
                 "SK": f"TS#{epoch_ms}#{trace_id[:8]}",
                 "trace_id": trace_id,
                 "channel": channel,
                 "phone_masked": mask_phone(phone),
-                "raw_query": raw_text or route["normalized_query"],
+                "raw_query": original_text or raw_text or route["normalized_query"],
                 "intent": intent,
                 "reply": sms_pkg["text"],
                 "raw_llm_reply": raw_llm_reply,
@@ -404,7 +407,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                 "pipeline_steps": pipeline_steps,
                 **({"mandi_record": mandi_record} if mandi_record else {}),
                 "expires_at": now_epoch + 604800,  # 7-day TTL
-            }
-        )
+        }
+        ddb.put_item(Item=trace_item)
+        stats.record(ddb, trace_item)
 
     return {"statusCode": 200}

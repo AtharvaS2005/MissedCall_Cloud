@@ -3,13 +3,14 @@
 Serves:
   - GET /traces?limit=20&date=YYYY-MM-DD
   - GET /health
+  - GET /stats   (impact counters: today, last 7 days, all time)
 """
 
 from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -43,8 +44,45 @@ def json_response(status_code: int, body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def summarize(item: dict[str, Any]) -> dict[str, Any]:
+    """Turn raw counters into the numbers the impact panel shows."""
+    n = int(item.get("answered", 0))
+    get = lambda k: int(item.get(k, 0))  # noqa: E731
+    return {
+        "answered": n,
+        "real_phone": get("real_phone"), "web_demo": get("web_demo"), "missed_call": get("missed_call"),
+        "topics": {k[6:]: int(v) for k, v in item.items() if k.startswith("topic_") and int(v)},
+        "scripts": {k[7:]: int(v) for k, v in item.items() if k.startswith("script_") and int(v)},
+        "one_sms_pct": round(100 * get("one_sms") / n, 1) if n else None,
+        "avg_latency_ms": round(get("latency_ms_total") / n) if n else None,
+        "bedrock_answers": get("bedrock_answers"), "bedrock_tokens": get("bedrock_tokens"),
+        "cache_hits": get("cache_hits"), "sos_alerts": get("sos_alerts"),
+        "aws_cost_inr": round(get("cost_inr_micro") / 1_000_000, 4),
+        "aws_cost_per_answer_inr": round(get("cost_inr_micro") / 1_000_000 / n, 5) if n else None,
+    }
+
+
+def stats() -> dict[str, Any]:
+    today = datetime.now(IST).date()
+    days = []
+    for i in range(6, -1, -1):
+        day = (today - timedelta(days=i)).isoformat()
+        item = ddb.get_item(Key={"PK": f"STATS#{day}", "SK": "COUNTS"}).get("Item") or {}
+        days.append({"date": day, "answered": int(item.get("answered", 0))})
+        if i == 0:
+            today_item = item
+    all_time = ddb.get_item(Key={"PK": "STATS#ALL", "SK": "COUNTS"}).get("Item") or {}
+    return {"today": summarize(today_item), "all_time": summarize(all_time), "last_7_days": days,
+            "note": "Counts only. No phone numbers or message text are stored in these counters."}
+
+
 def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     raw_path = event.get("rawPath") or event.get("requestContext", {}).get("http", {}).get("path", "/traces")
+    if raw_path.endswith("/stats"):
+        return json_response(200, stats())
     if raw_path.endswith("/health"):
         return json_response(
             200,

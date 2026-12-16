@@ -104,3 +104,34 @@ export async function sendWebhook(payload: WebhookPayload): Promise<WebhookRespo
   }
   return res.json();
 }
+
+export interface StatsSummary {
+  answered: number;
+  real_phone: number;
+  web_demo: number;
+  missed_call: number;
+  topics: Record<string, number>;
+  scripts: Record<string, number>;
+  one_sms_pct: number | null;
+  avg_latency_ms: number | null;
+  bedrock_answers: number;
+  bedrock_tokens: number;
+  cache_hits: number;
+  sos_alerts: number;
+  aws_cost_inr: number;
+  aws_cost_per_answer_inr: number | null;
+}
+
+export interface StatsResponse {
+  today: StatsSummary;
+  all_time: StatsSummary;
+  last_7_days: { date: string; answered: number }[];
+  note: string;
+}
+
+export async function fetchStats(): Promise<StatsResponse> {
+  if (!API_BASE_URL) throw new Error(NOT_CONFIGURED);
+  const res = await fetch(`${API_BASE_URL}/stats`);
+  if (!res.ok) throw new Error(`Stats failed: ${res.status}`);
+  return res.json();
+}

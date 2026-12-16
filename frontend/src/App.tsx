@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, BatteryFull, ChevronLeft, Radio, Send, Signal } from "lucide-react";
+import { ImpactPanel } from "@/components/ImpactPanel";
 import { AwsPipelineVisualizer, PIPELINE_STAGES, didRunStage } from "@/components/AwsPipelineVisualizer";
 import { fetchTraces, isLiveAwsConfigured, sendWebhook, type LangMode, type TraceItem } from "@/lib/api";
 
@@ -176,6 +177,7 @@ export default function App() {
           </section>
           <AwsPipelineVisualizer activeStage={activeStage} trace={trace} waiting={phase === "waiting"} />
         </div>
+        <ImpactPanel />
         <footer className="demo-footer">
           <span>Techfest IIT Bombay · Campus to Cloud</span>
           <a href="https://www.pmkisan.gov.in/" target="_blank" rel="noreferrer">Official PM-KISAN source <ArrowUpRight size={15} /></a>
