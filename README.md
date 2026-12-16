@@ -37,7 +37,7 @@ Owning a smartphone is also not the same as having one when you need it. The fam
 | `MAUSAM NASHIK` | Rain chance, rainfall and temperature for the next 2 days, with a simple spraying rule | Open-Meteo, live |
 | Any question in Hinglish, Marathi or English, e.g. `pension kaise milega?` | A short answer with its official source, or "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
 | `SAFE ADD 9876543210` | Saves up to 3 trusted contacts | DynamoDB |
-| `SOS` or **3 missed calls within 2 minutes** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
+| `SOS` or **3 missed calls within a minute** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
 | A **missed call** | Repeats your last price or weather query (new callers get HELP) | DynamoDB |
 | `HELP` | The list of commands | |
 

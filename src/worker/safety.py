@@ -5,7 +5,8 @@ Commands (SMS):
   SAFE LIST              list saved contacts (masked)
   SAFE REMOVE 98xxxxxxxx remove a contact
   SOS [optional note]    text every trusted contact that the user may need help
-Three missed calls within two minutes also trigger SOS, for when typing is unsafe.
+Three missed calls within a minute also trigger SOS, for when typing is unsafe.
+The second call in that minute gets no reply, so the alert is not mixed with other SMS.
 
 This is not an emergency service: every reply points to 112.
 """
@@ -18,7 +19,7 @@ from typing import Any
 
 MAX_CONTACTS = 3
 SOS_MISSED_CALLS = 3
-SOS_WINDOW_SECONDS = 120
+SOS_WINDOW_SECONDS = 60
 INDIAN_MOBILE = re.compile(r"\+91[6-9]\d{9}")
 
 
@@ -55,8 +56,8 @@ def save_contacts(table: Any, key: str, contacts: list[str]) -> None:
                          "expires_at": int(time.time()) + 365 * 86400})
 
 
-def record_missed_call(table: Any, phone: str, now: float | None = None) -> bool:
-    """Record a missed call and return True when it completes an SOS pattern."""
+def record_missed_call(table: Any, phone: str, now: float | None = None) -> int:
+    """Record a missed call and return how many fall in the current window (resets after SOS)."""
     now = now or time.time()
     key = {"PK": f"MISSEDCALLS#{phone}", "SK": "RECENT"}
     item = table.get_item(Key=key, ConsistentRead=True).get("Item") or {}
@@ -65,7 +66,7 @@ def record_missed_call(table: Any, phone: str, now: float | None = None) -> bool
     triggered = len(recent) >= SOS_MISSED_CALLS
     table.put_item(Item={**key, "ts": [] if triggered else recent,
                          "expires_at": int(now) + SOS_WINDOW_SECONDS + 60})
-    return triggered
+    return len(recent)
 
 
 def handle(table: Any, phone: str, command: str, *, session: str | None = None,

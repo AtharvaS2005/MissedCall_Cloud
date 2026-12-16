@@ -46,18 +46,18 @@ def test_sos_alerts_every_contact_and_fits_one_sms():
     assert "2 trusted contacts" in out["reply"]
 
 
-def test_three_missed_calls_in_two_minutes_trigger_sos():
+def test_three_missed_calls_in_a_minute_trigger_sos():
     table = FakeTable()
-    assert not safety.record_missed_call(table, USER, now=1000)
-    assert not safety.record_missed_call(table, USER, now=1030)
-    assert safety.record_missed_call(table, USER, now=1060)
-    assert not safety.record_missed_call(table, USER, now=1070)  # window resets after a trigger
+    assert safety.record_missed_call(table, USER, now=1000) == 1
+    assert safety.record_missed_call(table, USER, now=1020) == 2
+    assert safety.record_missed_call(table, USER, now=1040) == 3
+    assert safety.record_missed_call(table, USER, now=1050) == 1  # window resets after a trigger
 
 
 def test_slow_missed_calls_do_not_trigger():
     table = FakeTable()
-    for t in (0, 200, 400):
-        assert not safety.record_missed_call(table, USER, now=1000 + t)
+    for t in (0, 70, 140):
+        assert safety.record_missed_call(table, USER, now=1000 + t) == 1
 
 
 def test_browser_sessions_keep_separate_contacts():
@@ -101,9 +101,12 @@ def test_worker_browser_sos_never_texts_real_numbers(worker_env):
 def test_worker_three_missed_calls_send_sos(worker_env):
     table, sent = worker_env
     run({"trace_id": "c0", "phone": USER, "channel": "SMS", "text": "SAFE ADD 9876543210", "textbee_sms_id": "s0"})
+    sent.clear()
     for i in range(3):
         run({"trace_id": f"c{i+1}", "phone": USER, "channel": "MISSED_CALL", "text": "", "missedcall_id": f"m{i}"})
-    assert ("+919876543210" in [p for p, _, _ in sent])
+    # call 1 refreshes (HELP for this caller), call 2 is silent, call 3 is the SOS
+    assert [p for p, _, _ in sent] == [USER, "+919876543210", USER]
+    assert "Alert sent" in sent[-1][1]
 
 
 def test_missed_call_repeats_last_price_query(worker_env):

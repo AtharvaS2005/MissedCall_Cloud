@@ -197,8 +197,12 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
             textbee_sms_id = missedcall_id
         via_missed_calls = False
         if missedcall_id:
-            if safety.record_missed_call(ddb, phone):
+            calls_in_window = safety.record_missed_call(ddb, phone)
+            if calls_in_window >= safety.SOS_MISSED_CALLS:
                 raw_text, via_missed_calls = "SOS", True
+            elif calls_in_window > 1:
+                # Probably the start of an SOS pattern: stay silent instead of sending another reply.
+                continue
             else:
                 # A missed call refreshes the caller's last price or weather query; new callers get HELP.
                 last = ddb.get_item(Key={"PK": f"PROFILE#{phone}", "SK": "LAST"}).get("Item") or {}
