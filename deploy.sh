@@ -41,7 +41,8 @@ sam build
 # SAM rejects "Key=" with an empty value, so only non-empty settings are passed.
 # Empty ones fall back to their empty template defaults, which is the intended value.
 PARAMS=()
-add_param() { [[ -n "$2" ]] && PARAMS+=("$1=$2"); return 0; }
+# Skip empty values and parameters this template does not declare (lets this script deploy older versions).
+add_param() { [[ -n "$2" ]] && grep -qE "^  $1:" template.yaml && PARAMS+=("$1=$2"); return 0; }
 add_param SmsMode "${SMS_MODE:-EMULATOR_ONLY}"
 add_param DataGovApiKey "${DATA_GOV_API_KEY:-}"
 add_param TextBeeSendUrl "${TEXTBEE_SEND_URL:-}"
