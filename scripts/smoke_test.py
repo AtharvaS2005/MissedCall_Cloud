@@ -8,7 +8,9 @@ QUERIES = sys.argv[2:] or [
     "hava thane", "वागळे हवा", "soyabean msp", "हमीभाव कापूस", "कांदा भाव लासलगाव", "kal nashik mein baarish hogi kya",
     "Pension kaise milega?", "PM Kisan ka paisa kitna milta hai", "आयुष्मान कार्ड कसे काढायचे?",
     "who won the cricket match yesterday", "wagle pani nahi aaya", "PANI WAGLE", "central train late 20",
-    "ALERT RAJASTHAN", "इशारा ठाणे", "ALERT 400601", "FRAUD", "mere paise kat gaye otp", "fraud 2027", "ROJGAR",
+    "ALERT RAJASTHAN", "इशारा ठाणे", "ALERT 400601", "FRAUD", "mere paise kat gaye otp", "fraud 2027",
+    "CHECK Bank KYC pending, account blocked today. Click bit.ly/kyc-upd",
+    "Congratulations you WON Rs25 lakh in KBC lucky draw. Pay processing fee Rs4999. Call 9123456780", "ROJGAR",
     "रोजगार मजुरी केरळ", "RATION PHH 4", "RATION AAY", "PIN 422001", "FAKE UNI MAHARASHTRA",
     "is raja arabic university fake", "SAFE ADD 9876543210", "SOS near bus stand",
 ]

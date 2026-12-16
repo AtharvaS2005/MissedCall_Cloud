@@ -1,6 +1,6 @@
 """Make the service usable without knowing any command.
 
-1. A numbered menu. HELP, MENU, MADAD, मदत, hi, namaste, ? or 0 all show it, and replying 1-5
+1. A numbered menu. HELP, MENU, MADAD, मदत, hi, namaste, ? or 0 all show it, and replying 1-7
    explains that service with an example. A first-time missed call also gets the menu.
 2. Free text in Hindi, Marathi or English, typed in Latin or Devanagari, is turned into the
    commands the rest of the system understands, without needing Bedrock. For example
@@ -23,7 +23,7 @@ SUBMENU = {
     "2": "Mausam: MAUSAM NASHIK. Air: HAVA THANE. Govt disaster alerts: ALERT THANE, or ALERT ON THANE to get them by SMS",
     "3": "Dakhla: send e.g. UTPANNA DAKHLA, JAAT DAKHLA, RAHIVASI DAKHLA, NAVIN RATION. Get where to apply + legal deadline",
     "4": "Yojana: ask e.g. pension kaise milega, PM Kisan, Ayushman. Ration quota: RATION PHH 4. Fake college? FAKE UNI + name",
-    "5": "Money: FRAUD if money left your account. ROJGAR for rural jobs daily wage. PIN 400601 for district + post office",
+    "5": "Money: odd SMS? Send CHECK + the message. FRAUD if money left your account. ROJGAR for rural daily wage. PIN 400601",
     "6": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
     "7": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
 }

@@ -25,7 +25,7 @@ TOPICS = {
     "TRAIN_STATUS": "community", "RAIL": "community", "WATER": "community",
     "AIR": "air", "MSP": "msp", "CERTIFICATE": "certificates",
     "ALERT": "alerts", "ALERT_SUB": "alerts", "FRAUD": "rights", "WAGE": "rights", "RATION_HAQ": "rights",
-    "PIN": "other", "FAKE_UNI": "rights",
+    "PIN": "other", "FAKE_UNI": "rights", "SCAM_CHECK": "rights",
 }
 
 

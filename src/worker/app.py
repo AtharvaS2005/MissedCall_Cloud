@@ -28,6 +28,7 @@ import community
 import facts
 import rights
 import safety
+import scamcheck
 import stats
 import understand
 
@@ -231,6 +232,12 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         if menu:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, {"intent": "HELP", "reply": menu}, textbee_sms_id, t0, None, raw_text)
+            continue
+        # A forwarded suspicious SMS is checked before anything else reads its words as a command.
+        scam = scamcheck.handle(raw_text)
+        if scam:
+            if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                send_direct(job, phone, scam, textbee_sms_id, t0, "SCAM_CHECK", raw_text)
             continue
         fact = alerts.handle(ddb, phone, raw_text) or rights.handle(ddb, raw_text) or facts.handle(ddb, raw_text)
         if fact:

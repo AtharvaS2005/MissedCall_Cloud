@@ -1,4 +1,4 @@
-import { ArrowDown, Check, Circle, MessageSquare, Minus, ShieldCheck, Siren } from "lucide-react";
+import { ArrowDown, Check, Circle, MessageSquare, Minus, ShieldAlert, ShieldCheck, Siren } from "lucide-react";
 import gateway from "@/assets/aws/Amazon-API-Gateway.svg";
 import sqs from "@/assets/aws/Amazon-Simple-Queue-Service.svg";
 import lambda from "@/assets/aws/AWS-Lambda.svg";
@@ -13,6 +13,7 @@ export const PIPELINE_STAGES = [
   { id: "DDB", title: "Amazon DynamoDB", detail: "Checks for a saved reply.", icon: dynamodb, color: "blue" },
   { id: "BEDROCK", title: "Amazon Bedrock", detail: "Answers free-text questions using live data tools.", icon: bedrock, color: "green" },
   { id: "GUARDRAIL", title: "Bedrock Guardrails", detail: "Blocks answers not grounded in the tool data.", icon: bedrock, color: "green" },
+  { id: "SCAM_CHECK", title: "Scam check", detail: "Looks for common fraud warning signs in a forwarded SMS.", icon: null, color: "pink" },
   { id: "SOS_FANOUT", title: "Trusted-contact alert", detail: "Texts the user's saved contacts.", icon: null, color: "pink" },
   { id: "GSM_GUARD", title: "SMS encoding guard", detail: "Fits the answer into one SMS segment.", icon: null, color: "teal" },
   { id: "SMS_OUT", title: "Reply to the phone", detail: "Displays the reply in the virtual SMS inbox.", icon: null, color: "blue" },
@@ -53,7 +54,7 @@ export function AwsPipelineVisualizer({ activeStage, trace, waiting }: {
             <li key={stage.id} className="flow-node" data-status={status.toLowerCase()}>
               {index < PIPELINE_STAGES.length - 1 && <div className="flow-line" aria-hidden="true"><ArrowDown size={12} /></div>}
               <div className={`service-block service-${stage.color}`} aria-hidden="true">
-                {stage.icon ? <img src={stage.icon} alt="" width={40} height={40} /> : stage.id === "GSM_GUARD" ? <ShieldCheck size={27} /> : stage.id === "SOS_FANOUT" ? <Siren size={26} /> : <MessageSquare size={26} />}
+                {stage.icon ? <img src={stage.icon} alt="" width={40} height={40} /> : stage.id === "GSM_GUARD" ? <ShieldCheck size={27} /> : stage.id === "SOS_FANOUT" ? <Siren size={26} /> : stage.id === "SCAM_CHECK" ? <ShieldAlert size={26} /> : <MessageSquare size={26} />}
               </div>
               <div className="flow-node-text"><strong>{stage.title}</strong><p>{detail}</p></div>
               <span className="flow-status">{status === "Complete" ? <Check size={14} /> : status === "Skipped" ? <Minus size={14} /> : <Circle size={10} />}{status}</span>
