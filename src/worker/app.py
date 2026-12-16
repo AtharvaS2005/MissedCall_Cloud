@@ -23,7 +23,9 @@ from botocore.exceptions import ClientError
 
 from applets import FOLLOWUP_ALIASES, SCHEME_COMMANDS, build_deterministic_fallback_reply, classify_intent, resolve_applet_data
 from gsm_guard import sanitize_and_fit_sms
+import community
 import safety
+import understand
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
 DDB_TABLE = os.environ["DDB_TABLE_NAME"]
@@ -127,11 +129,19 @@ def claim_dispatch(source_id: str) -> bool:
 def handle_safety(job: dict[str, Any], phone: str, command: str, source_id: str | None,
                   via_missed_calls: bool, t0: float) -> None:
     """SAFE / SOS path: no cache, no LLM. Reply to the user and alert trusted contacts."""
-    trace_id = job.get("trace_id") or uuid.uuid4().hex[:12]
-    real_phone = bool(source_id)
-    if real_phone and not claim_dispatch(source_id):
+    if source_id and not claim_dispatch(source_id):
         return
     result = safety.handle(ddb, phone, command, session=job.get("session"), via_missed_calls=via_missed_calls)
+    send_direct(job, phone, result, source_id, t0, "DDB_SAFE",
+                raw_query="3 MISSED CALLS" if via_missed_calls else command)
+
+
+def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_id: str | None, t0: float,
+                ddb_step: str | None, raw_query: str) -> None:
+    """Reply without cache or LLM (menu, SAFE/SOS, community reports), alert any contacts, and trace it."""
+    trace_id = job.get("trace_id") or uuid.uuid4().hex[:12]
+    real_phone = bool(source_id)
+    result.setdefault("fanout", [])
     fanout_status = []
     for number, message in result["fanout"]:
         if not real_phone:
@@ -147,7 +157,7 @@ def handle_safety(job: dict[str, Any], phone: str, command: str, source_id: str 
     except Exception:
         delivery_status = "DISPATCH_ERROR_FALLBACK"
     now_epoch = int(time.time())
-    steps = ["API_GW", "SQS", "LAMBDA", "DDB_SAFE"]
+    steps = ["API_GW", "SQS", "LAMBDA"] + ([ddb_step] if ddb_step else [])
     if result["fanout"]:
         steps.append("SOS_FANOUT")
     steps.extend(["GSM_GUARD", "SMS_OUT"])
@@ -157,7 +167,7 @@ def handle_safety(job: dict[str, Any], phone: str, command: str, source_id: str 
         "trace_id": trace_id,
         "channel": job.get("channel", "EMULATOR"),
         "phone_masked": mask_phone(phone),
-        "raw_query": "3 MISSED CALLS" if via_missed_calls else command,
+        "raw_query": raw_query,
         "intent": result["intent"],
         "reply": sms_pkg["text"],
         "cache_hit": False,
@@ -211,6 +221,18 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         if safety.is_safety_command(command_upper):
             handle_safety(job, phone, command_upper, textbee_sms_id, via_missed_calls, t0)
             continue
+        menu = understand.menu_reply(raw_text)
+        if menu:
+            if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                send_direct(job, phone, {"intent": "HELP", "reply": menu}, textbee_sms_id, t0, None, raw_text)
+            continue
+        report = community.handle(ddb, phone, raw_text, session=job.get("session"))
+        if report:
+            if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                send_direct(job, phone, report, textbee_sms_id, t0, "DDB_REPORTS", raw_text)
+            continue
+        # Free-form price/weather messages in any script become commands; everything else is unchanged.
+        raw_text = understand.normalize(raw_text)
 
         now_epoch = int(time.time())
         scheme = SCHEME_COMMANDS.get(raw_text) if textbee_sms_id else None

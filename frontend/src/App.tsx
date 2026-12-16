@@ -5,7 +5,7 @@ import { ArrowUpRight, BatteryFull, ChevronLeft, Radio, Send, Signal } from "luc
 import { AwsPipelineVisualizer, PIPELINE_STAGES, didRunStage } from "@/components/AwsPipelineVisualizer";
 import { fetchTraces, isLiveAwsConfigured, sendWebhook, type LangMode, type TraceItem } from "@/lib/api";
 
-const EXAMPLES = ["KANDA LASALGAON", "MAUSAM NASHIK", "Pension kaise milega?", "SAFE ADD 9876543210", "SOS", "HELP"];
+const EXAMPLES = ["HELP", "कांदा भाव लासलगाव", "kal nashik mein baarish hogi kya", "Pension kaise milega?", "WAGLE PANI NAHI", "PANI WAGLE", "SAFE ADD 9876543210", "SOS"];
 const LANGS: { id: LangMode; label: string }[] = [
   { id: "auto", label: "Auto" },
   { id: "mr-latn", label: "Marathi (Roman)" },

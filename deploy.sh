@@ -24,6 +24,10 @@ if [[ "$STACK_NAME" == "missedcall-cloud" && -z "${TEXTBEE_API_KEY:-}" && "${ALL
   exit 1
 fi
 
+# Windows: the SAM installer's folder is not always on Git Bash's PATH.
+for d in "/c/Program Files/Amazon/AWSSAMCLI/bin" "/c/Program Files/Amazon/AWSCLIV2" "${LOCALAPPDATA:-}/Programs/Amazon/AWSCLIV2"; do
+  [[ -d "$d" ]] && export PATH="$PATH:$d"
+done
 # Git Bash on Windows does not run sam.cmd as "sam".
 if ! command -v sam >/dev/null 2>&1 && command -v sam.cmd >/dev/null 2>&1; then
   sam() { sam.cmd "$@"; }

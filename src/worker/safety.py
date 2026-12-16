@@ -42,8 +42,13 @@ def owner_key(phone: str, session: str | None) -> str:
     return f"SAFE#{phone}#{session}" if session else f"SAFE#{phone}"
 
 
+# Words people actually type when they need help urgently.
+SOS_WORDS = {"BACHAO", "BACHAV", "BACHAVA", "VACHVA", "वाचवा", "बचाओ", "बचाव", "मदत करा"}
+
+
 def is_safety_command(command: str) -> bool:
-    return command == "SOS" or command.startswith("SOS ") or command == "SAFE" or command.startswith("SAFE ")
+    return (command == "SOS" or command.startswith("SOS ") or command == "SAFE" or command.startswith("SAFE ")
+            or command in SOS_WORDS)
 
 
 def load_contacts(table: Any, key: str) -> list[str]:
@@ -79,6 +84,8 @@ def handle(table: Any, phone: str, command: str, *, session: str | None = None,
     key = owner_key(phone, session)
     contacts = load_contacts(table, key)
 
+    if command in SOS_WORDS:
+        command = "SOS"
     if command == "SOS" or command.startswith("SOS "):
         if not contacts:
             return {"intent": "SOS", "fanout": [],
