@@ -1,0 +1,115 @@
+{
+ "scheme": "VB-G RAM G (Viksit Bharat - Guarantee for Rozgar and Ajeevika Mission (Gramin)) Act, 2025, which replaced MGNREGA",
+ "notification": "S.O. 3518(E), Ministry of Rural Development, 30 June 2026, effective 1 July 2026",
+ "notification_url": "https://egazette.gov.in/WriteReadData/2026/273958.pdf",
+ "transcribed_from": "https://gazettetracker.com/g/CG-DL-E-30062026-273958 (official PDF failed TLS from our network; Maharashtra Rs317 corroborated by several news reports)",
+ "days_per_household": 125,
+ "days_source": "https://www.pib.gov.in/PressNoteDetails.aspx?NoteId=158510&ModuleId=3&reg=3&lang=1",
+ "states": {
+  "Andhra Pradesh": {
+   "wage": 312
+  },
+  "Arunachal Pradesh": {
+   "wage": 300
+  },
+  "Assam": {
+   "wage": 300
+  },
+  "Bihar": {
+   "wage": 300
+  },
+  "Chhattisgarh": {
+   "wage": 300
+  },
+  "Goa": {
+   "wage": 406
+  },
+  "Gujarat": {
+   "wage": 300
+  },
+  "Haryana": {
+   "wage": 409
+  },
+  "Himachal Pradesh": {
+   "wage": 300,
+   "note": "375 in scheduled areas"
+  },
+  "Jammu and Kashmir": {
+   "wage": 300
+  },
+  "Ladakh": {
+   "wage": 300
+  },
+  "Jharkhand": {
+   "wage": 300
+  },
+  "Karnataka": {
+   "wage": 382
+  },
+  "Kerala": {
+   "wage": 401
+  },
+  "Madhya Pradesh": {
+   "wage": 300
+  },
+  "Maharashtra": {
+   "wage": 317
+  },
+  "Manipur": {
+   "wage": 300
+  },
+  "Meghalaya": {
+   "wage": 300
+  },
+  "Mizoram": {
+   "wage": 300
+  },
+  "Nagaland": {
+   "wage": 300
+  },
+  "Odisha": {
+   "wage": 300
+  },
+  "Punjab": {
+   "wage": 360
+  },
+  "Rajasthan": {
+   "wage": 300
+  },
+  "Sikkim": {
+   "wage": 300,
+   "note": "450 in Gnathang, Lachung, Lachen GPs"
+  },
+  "Tamil Nadu": {
+   "wage": 345
+  },
+  "Telangana": {
+   "wage": 308
+  },
+  "Tripura": {
+   "wage": 300
+  },
+  "Uttar Pradesh": {
+   "wage": 300
+  },
+  "Uttarakhand": {
+   "wage": 300
+  },
+  "West Bengal": {
+   "wage": 300
+  },
+  "Andaman and Nicobar": {
+   "wage": 348,
+   "note": "367 in Nicobar district"
+  },
+  "Dadra and Nagar Haveli and Daman and Diu": {
+   "wage": 340
+  },
+  "Lakshadweep": {
+   "wage": 348
+  },
+  "Puducherry": {
+   "wage": 347
+  }
+ }
+}

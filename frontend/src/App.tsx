@@ -6,7 +6,7 @@ import { ImpactPanel } from "@/components/ImpactPanel";
 import { AwsPipelineVisualizer, PIPELINE_STAGES, didRunStage } from "@/components/AwsPipelineVisualizer";
 import { fetchTraces, isLiveAwsConfigured, sendWebhook, type LangMode, type TraceItem } from "@/lib/api";
 
-const EXAMPLES = ["HELP", "उत्पन्नाचा दाखला कसा काढायचा", "hava thane", "soyabean msp", "kal nashik mein baarish hogi kya", "Pension kaise milega?", "WAGLE PANI NAHI", "SAFE ADD 9876543210", "SOS"];
+const EXAMPLES = ["HELP", "उत्पन्नाचा दाखला कसा काढायचा", "hava thane", "ALERT RAJASTHAN", "FRAUD", "ROJGAR MAHARASHTRA", "RATION PHH 4", "soyabean msp", "kal nashik mein baarish hogi kya", "Pension kaise milega?", "WAGLE PANI NAHI", "SAFE ADD 9876543210", "SOS"];
 const LANGS: { id: LangMode; label: string }[] = [
   { id: "auto", label: "Auto" },
   { id: "mr-latn", label: "Marathi (Roman)" },

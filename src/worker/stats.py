@@ -24,6 +24,8 @@ TOPICS = {
     "WATER_REPORT": "community", "WATER_STATUS": "community", "TRAIN_REPORT": "community",
     "TRAIN_STATUS": "community", "RAIL": "community", "WATER": "community",
     "AIR": "air", "MSP": "msp", "CERTIFICATE": "certificates",
+    "ALERT": "alerts", "ALERT_SUB": "alerts", "FRAUD": "rights", "WAGE": "rights", "RATION_HAQ": "rights",
+    "PIN": "other", "FAKE_UNI": "rights",
 }
 
 

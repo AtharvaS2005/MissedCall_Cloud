@@ -36,7 +36,7 @@ Owning a smartphone is also not the same as having one when you need it. The fam
 
 ## 2. What it does
 
-Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?` returns a numbered menu, and replying `1`–`6` explains each service with an example. Free text in all three languages and both scripts is understood; the examples are only some of the wordings that work.
+Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?` returns a numbered menu, and replying `1`–`7` explains each service with an example. Free text in all three languages and both scripts is understood; the examples are only some of the wordings that work.
 
 | Send (any wording) | Get back (one SMS) | Data |
 |---|---|---|
@@ -47,6 +47,14 @@ Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?
 | `MAUSAM NASHIK`, `kal nashik mein baarish hogi kya` | Rain chance, rainfall and temperature for the next 2 days, with a simple spraying rule | Open-Meteo, live |
 | Any other question, e.g. `pension kaise milega?` | A short answer with its official source, or "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
 | `wagle pani nahi aaya`, `पाणी नाही वागळे`, `central train late 20` | Records a community report. `PANI WAGLE` or `RAIL CENTRAL` returns what residents report, shown as confirmed only once 2+ different phones agree and always labelled unverified | DynamoDB; water reports expire after 3 h, train reports after 1 h |
+| `ALERT THANE`, `इशारा ठाणे`, `ALERT 400601` | The official disaster warning in force for that district or state (event, severity, valid till), or "no active official alert" | NDMA SACHET, India's Common Alerting Protocol feed used by IMD and state disaster authorities. A scheduled Lambda reads it every 15 minutes. |
+| `ALERT ON THANE` | Subscribes: when an official alert names your district or state, it is texted to you once. `ALERT OFF` stops. | EventBridge Scheduler → Lambda → SMS |
+| `FRAUD`, `mere paise kat gaye`, `फसवणूक` | What to do after an unauthorised debit (1930 + bank) and the deadline that keeps your loss at zero. Switches automatically to the new rule on 1 Jan 2027 (5 calendar days; 85% of losses up to Rs50,000 refunded, max Rs25,000) | RBI directions: Responsible Business Conduct 2025, Third Amendment 2026 |
+| `ROJGAR`, `मनरेगा मजुरी`, `rojgar kerala` | Daily wage for rural jobs in that state (default Maharashtra, Rs317) and the 125-day guarantee | Gazette S.O. 3518(E), 30 Jun 2026 (VB-G RAM G, which replaced MGNREGA); PIB |
+| `RATION PHH 4`, `ration AAY`, `रेशन किती मिळते` | Grain a family is owed: 5 kg per person (priority card), 35 kg per family (Antyodaya), free till Dec 2028 | National Food Security Act; Cabinet decision 29 Nov 2023 |
+| `PIN 400601` | District, state and post offices for a PIN code | India Post directory via data.gov.in, cached 30 days |
+| `FAKE UNI <name>`, `FAKE UNI MAHARASHTRA` | Warns if the institution is on UGC's list of 32 fake universities; otherwise says to check recognition, never "genuine" | UGC state-wise list, February 2026 |
+| Mandi price below MSP | Price replies for MSP crops add "Rs408 below MSP Rs5708" so a farmer knows to ask for procurement | AGMARKNET + MSP |
 | `SAFE ADD 9876543210` | Saves up to 3 trusted contacts | DynamoDB |
 | `SOS`, `bachao`, `वाचवा`, or **3 missed calls within a minute** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
 | A **missed call** | Repeats your last price, weather or air-quality answer (new callers get the menu) | DynamoDB |
@@ -59,13 +67,15 @@ The knowledge file (`src/worker/schemes.json`) covers 23 schemes and helplines. 
 - **Health:** Ayushman Bharat PM-JAY, 108, 104, Tele-MANAS 14416
 - **Safety:** 112, 181, 14567, 1098, 1930
 
-`src/worker/msp.json` and `src/worker/certificates.json` record the official URL behind every figure.
+`src/worker/msp.json`, `certificates.json`, `rural_wages.json` and `fake_universities.json` record the official URL behind every figure.
 
 **What it does not do, and why:**
 - **Mandi coverage is thin in Maharashtra.** On 16 Dec 2026 the national API had 6,409 price records, but only 25 from 5 Maharashtra markets. Replies say when a market has not reported and fall back to the national median; MSP is always available.
 - **No fees for certificates.** The official pages do not state them and other sites disagree, so we say nothing rather than guess.
 - **No personal status checks** (PM-KISAN instalment, ration status, PNR). They need OTPs, captchas or logins, which would need an official partnership.
 - **No official live feed for trains or ward water supply.** Community reports fill the gap and are always labelled unverified.
+- **Disaster alerts are only as complete as SACHET.** If the feed cannot be read, the reply never claims "no alert". Pushes go only to real phones that subscribed by SMS.
+- **No wage payment deadline or ration helpline numbers:** we could not confirm them from an official source, so they are left out.
 - SOS is **not** an emergency service: every SAFE/SOS reply points to 112.
 
 ## 3. Architecture
@@ -95,6 +105,7 @@ Browser handset (CloudFront + S3) ──HTTPS───────────�
 | **Amazon Bedrock (Nova Lite)** | Understands free-text Hinglish/Marathi and calls tools: mandi price, weather, scheme lookup. Never answers from memory. |
 | **Bedrock Guardrails** | Contextual grounding check: an answer not supported by the tool results is replaced with a helpline referral |
 | **S3 + CloudFront (OAC)** | Public browser demo with no login |
+| **EventBridge Scheduler** | Runs the alert poller every 15 minutes: it reads new NDMA SACHET alerts into DynamoDB and texts subscribers whose district is named |
 | **CloudWatch** | Custom metrics via the Embedded Metric Format (no extra API calls) and a dashboard created by the stack: answers, reply time, Bedrock tokens, SOS alerts, Lambda errors, dead-letter queue |
 | **AWS SAM** | The whole stack is one template |
 
@@ -113,7 +124,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (317)
+# tests (353)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 

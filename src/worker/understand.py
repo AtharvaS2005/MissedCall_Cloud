@@ -16,15 +16,16 @@ from community import INDIC_DIGITS
 
 MENU_WORDS = {"HELP", "MENU", "MADAD", "MADAT", "START", "HI", "HELLO", "HII", "NAMASTE", "NAMASKAR", "INFO",
               "?", "0", "मदत", "मदद", "नमस्ते", "नमस्कार", "मेनू", "हेल्प"}
-MENU = ("Reply 1 Bhav/MSP, 2 Mausam/Hava, 3 Dakhla (certificate), 4 Yojana, 5 Pani/train report, 6 SOS. "
+MENU = ("Reply 1 Bhav/MSP, 2 Mausam/Hava/Alert, 3 Dakhla, 4 Yojana/Ration, 5 Fraud/Majuri, 6 Pani/train, 7 SOS. "
         "Or ask in Hindi/Marathi/English")
 SUBMENU = {
     "1": "Bhav: KANDA LASALGAON or TOMATO PUNE. Govt MSP: MSP SOYABEAN or MSP KAPUS. A missed call repeats your last answer",
-    "2": "Mausam: MAUSAM NASHIK. Air quality: HAVA THANE (37 Maharashtra cities). Marathi/Hindi typing also works",
+    "2": "Mausam: MAUSAM NASHIK. Air: HAVA THANE. Govt disaster alerts: ALERT THANE, or ALERT ON THANE to get them by SMS",
     "3": "Dakhla: send e.g. UTPANNA DAKHLA, JAAT DAKHLA, RAHIVASI DAKHLA, NAVIN RATION. Get where to apply + legal deadline",
-    "4": "Yojana: just ask, e.g. pension kaise milega, PM Kisan, Ayushman. Answers from official sites",
-    "5": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
-    "6": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
+    "4": "Yojana: ask e.g. pension kaise milega, PM Kisan, Ayushman. Ration quota: RATION PHH 4. Fake college? FAKE UNI + name",
+    "5": "Money: FRAUD if money left your account. ROJGAR for rural jobs daily wage. PIN 400601 for district + post office",
+    "6": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
+    "7": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
 }
 
 COMMODITY_WORDS = {

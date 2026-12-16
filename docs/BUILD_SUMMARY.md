@@ -42,7 +42,8 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 5. Checked live data coverage and found Maharashtra mandi reporting thin (25 records from 5 markets on 16 Dec 2026). Added sources with reliable data: live air quality, MSP, and certificate deadlines.
 6. Made it usable without learning commands: a numbered menu, Hindi/Marathi/English in either script, `bachao` for SOS.
 7. Added community water and train reports, and live impact measurement (`/stats`, web panel, CloudWatch dashboard).
-8. Wrote 317 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, multilingual parsing, reports, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
+8. Added official disaster alerts (NDMA SACHET, polled every 15 minutes by EventBridge Scheduler, with SMS subscriptions), bank-fraud guidance that switches to the new RBI rule on 1 Jan 2027, rural jobs wages for every state, ration entitlement, PIN lookup, the UGC fake-university check and a below-MSP flag on mandi prices.
+9. Wrote 353 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
 
 ### Scope and honesty
 - There is no official live API for Mumbai suburban trains or ward water supply. Community reports fill the gap and are always labelled unverified.

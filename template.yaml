@@ -208,6 +208,39 @@ Resources:
                 - sns:Publish
               Resource: "*"
 
+  AlertPollerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Every 15 minutes reads NDMA SACHET official alerts and texts subscribers in covered districts
+      CodeUri: src/worker/
+      Handler: alerts.poll_handler
+      MemorySize: 256
+      Timeout: 120
+      Environment:
+        Variables:
+          DDB_TABLE_NAME: !Ref CoreTable
+          SMS_MODE: !Ref SmsMode
+          DATA_GOV_API_KEY: !Ref DataGovApiKey
+          TEXTBEE_SEND_URL: !Ref TextBeeSendUrl
+          TEXTBEE_API_KEY: !Ref TextBeeApiKey
+          TEXTBEE_DEVICE_ID: !Ref TextBeeDeviceId
+          DLT_ENTITY_ID: !Ref DltEntityId
+          DLT_TEMPLATE_ID: !Ref DltTemplateId
+      Events:
+        Every15Minutes:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(15 minutes)
+            Description: Refresh official disaster alerts (NDMA SACHET) and push to subscribers
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CoreTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: "*"
+
   TelemetryFunction:
     Type: AWS::Serverless::Function
     Properties:

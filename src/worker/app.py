@@ -23,8 +23,10 @@ from botocore.exceptions import ClientError
 
 from applets import FOLLOWUP_ALIASES, SCHEME_COMMANDS, build_deterministic_fallback_reply, classify_intent, resolve_applet_data
 from gsm_guard import sanitize_and_fit_sms
+import alerts
 import community
 import facts
+import rights
 import safety
 import stats
 import understand
@@ -230,10 +232,11 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, {"intent": "HELP", "reply": menu}, textbee_sms_id, t0, None, raw_text)
             continue
-        fact = facts.handle(ddb, raw_text)
+        fact = alerts.handle(ddb, phone, raw_text) or rights.handle(ddb, raw_text) or facts.handle(ddb, raw_text)
         if fact:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
-                send_direct(job, phone, fact, textbee_sms_id, t0, "DDB_AQI" if fact["intent"] == "AIR" else None, raw_text)
+                step = {"AIR": "DDB_AQI", "ALERT": "DDB_ALERTS", "ALERT_SUB": "DDB_ALERTS", "PIN": "DDB_AQI"}.get(fact["intent"])
+                send_direct(job, phone, fact, textbee_sms_id, t0, step, raw_text)
                 if textbee_sms_id and fact["intent"] == "AIR" and not via_missed_calls:
                     # A later missed call refreshes this city's air quality, like prices and weather.
                     ddb.put_item(Item={"PK": f"PROFILE#{phone}", "SK": "LAST", "command": raw_text,

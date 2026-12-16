@@ -338,15 +338,41 @@ def resolve_applet_data(route: dict[str, Any]) -> dict[str, Any]:
     return {"source": "OFFICIAL_GUIDANCE", "reply": WELFARE_KB[scheme]}
 
 
+_MSP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "msp.json")
+try:
+    with open(_MSP_FILE, encoding="utf-8") as _f:
+        _MSP = {c["name"].lower(): c for c in json.load(_f)["crops"]}
+except (OSError, ValueError, KeyError):
+    _MSP = {}
+_MSP_NAMES = {"soyabean": "soybean", "cotton": "cotton", "maize": "maize", "bajra(pearl millet/cumbu)": "bajra",
+              "bajra": "bajra", "wheat": "wheat", "paddy(dhan)(common)": "paddy", "arhar (tur/red gram)(whole)": "tur",
+              "bengal gram(gram)(whole)": "gram", "groundnut": "groundnut", "mustard": "rapeseed-mustard"}
+
+
+def msp_note(commodity: str, price: Any) -> str:
+    """' Rs400 below MSP Rs5708.' when a mandi price is under the government's minimum support price."""
+    crop = _MSP.get(_MSP_NAMES.get(str(commodity).lower(), str(commodity).lower()))
+    try:
+        price = int(Decimal(str(price)))
+    except (InvalidOperation, ValueError):
+        return ""
+    if not crop:
+        return ""
+    msp = min(v for _, v in crop["msp"])
+    return f" Rs{msp - price} below MSP Rs{msp}." if price < msp else ""
+
+
 def build_deterministic_fallback_reply(intent: str, data: dict[str, Any], lang_mode: str) -> str:
     """Keep source, market and full date ahead of optional detail in one SMS."""
     if intent == "MANDI":
         if data.get("source") == "UNAVAILABLE":
             return f"{data['market']} {data['commodity']}: Price unavailable, try later."
         if data.get("resolution") == "national":
+            note = msp_note(data["commodity"], data["national_median"])
+            span = "" if note else f" (Rs{data['national_min']}-{data['national_max']})"
             return (f"{data['requested_market']}: no report yet today. {data['commodity']} across "
-                    f"{data['national_count']} mkts in India {data['arrival_date']}: median Rs{data['national_median']}/qtl "
-                    f"(Rs{data['national_min']}-{data['national_max']}). Src AGMARKNET.")
+                    f"{data['national_count']} mkts in India {data['arrival_date']}: median Rs{data['national_median']}/qtl"
+                    f"{span}.{note} Src AGMARKNET.")
         prefix = "Historical " if data.get("resolution") == "historical" else ""
         if data.get("resolution") == "district":
             prefix = f"{data['requested_market']}: no report today. Same district: "
@@ -356,6 +382,6 @@ def build_deterministic_fallback_reply(intent: str, data: dict[str, Any], lang_m
         if data.get("resolution") in {"district", "state"} and data.get("district"):
             where = f"{data['market']} ({data['district']})"
         reply = (f"{prefix}{data['commodity']} {where} {data['arrival_date']}: "
-                 f"Rs{data['modal_price']}/qtl. Src AGMARKNET.")
+                 f"Rs{data['modal_price']}/qtl.{msp_note(data['commodity'], data['modal_price'])} Src AGMARKNET.")
         return reply
     return data["reply"]

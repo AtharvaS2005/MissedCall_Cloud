@@ -29,7 +29,8 @@ SQS_QUEUE_URL = os.environ["SQS_QUEUE_URL"]
 DEMO_EMULATOR_PHONE = "+910000000000"
 
 # Browser emulator: limit per visitor IP, plus a global ceiling that bounds cost.
-EMULATOR_IP_DAILY_LIMIT = 80
+# A venue full of judges shares one Wi-Fi IP; the global cap below is the real cost guard.
+EMULATOR_IP_DAILY_LIMIT = int(os.environ.get("EMULATOR_IP_DAILY_LIMIT", "400"))
 EMULATOR_GLOBAL_DAILY_LIMIT = 5000
 # Real phones (SMS through TextBee, or missed calls through the gateway phone).
 TEXTBEE_TEST_DAILY_LIMIT = 60

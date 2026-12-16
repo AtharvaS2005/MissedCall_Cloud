@@ -20,7 +20,7 @@ export const PIPELINE_STAGES = [
 
 export function didRunStage(id: string, trace: TraceItem) {
   return id === "DDB"
-    ? Boolean(trace.pipeline_steps?.some((step) => step === "DDB_HIT" || step === "DDB_MISS" || step === "DDB_SAFE" || step === "DDB_REPORTS" || step === "DDB_AQI"))
+    ? Boolean(trace.pipeline_steps?.some((step) => step === "DDB_HIT" || step === "DDB_MISS" || step === "DDB_SAFE" || step === "DDB_REPORTS" || step === "DDB_AQI" || step === "DDB_ALERTS"))
     : Boolean(trace.pipeline_steps?.includes(id));
 }
 
@@ -43,7 +43,7 @@ export function AwsPipelineVisualizer({ activeStage, trace, waiting }: {
           const status = active ? "Processing" : revealed ? (ran ? "Complete" : "Skipped") : "Ready";
           let detail: string = stage.detail;
           if (revealed && trace) {
-            if (stage.id === "DDB") detail = trace.pipeline_steps?.includes("DDB_SAFE") ? "Read the trusted contacts for this phone." : trace.pipeline_steps?.includes("DDB_REPORTS") ? "Read and updated residents' reports for this area." : trace.pipeline_steps?.includes("DDB_AQI") ? "Checked the 30-minute air-quality cache (CPCB via data.gov.in)." : trace.cache_hit ? "Reused the cached reply." : "No saved reply for this request.";
+            if (stage.id === "DDB") detail = trace.pipeline_steps?.includes("DDB_SAFE") ? "Read the trusted contacts for this phone." : trace.pipeline_steps?.includes("DDB_REPORTS") ? "Read and updated residents' reports for this area." : trace.pipeline_steps?.includes("DDB_AQI") ? "Checked the cache of live government data (data.gov.in)." : trace.pipeline_steps?.includes("DDB_ALERTS") ? "Read official NDMA SACHET alerts stored by the 15-minute scheduler." : trace.cache_hit ? "Reused the cached reply." : "No saved reply for this request.";
             if (stage.id === "BEDROCK") detail = ran ? `Answered with live tools using ${trace.tokens} tokens.` : trace.cache_hit ? "Skipped because the reply was cached." : "Skipped: a fixed command needs no AI.";
             if (stage.id === "GUARDRAIL") detail = ran ? `Grounding check: ${trace.guardrail ?? "passed"}.` : "Skipped: no AI answer to check.";
             if (stage.id === "SOS_FANOUT") detail = ran ? `Alerted ${trace.sos_alerts ?? 0} trusted contact(s)${trace.channel === "EMULATOR" ? " (simulated in the browser)" : ""}.` : "Not an SOS.";

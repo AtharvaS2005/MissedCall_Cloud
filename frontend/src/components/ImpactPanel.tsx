@@ -3,7 +3,7 @@ import { fetchStats, isLiveAwsConfigured, type StatsSummary } from "@/lib/api";
 
 const TOPIC_LABELS: Record<string, string> = {
   prices: "Mandi prices", weather: "Weather", schemes: "Schemes & helplines", community: "Water / train reports",
-  safety: "Safety & SOS", air: "Air quality", msp: "MSP", certificates: "Certificates", menu: "Menu / help", other: "Other",
+  safety: "Safety & SOS", air: "Air quality", msp: "MSP", certificates: "Certificates", alerts: "Disaster alerts", rights: "Rights & money", menu: "Menu / help", other: "Other",
 };
 const SCRIPT_LABELS: Record<string, string> = { latin: "Typed in English letters", devanagari: "Typed in देवनागरी", none: "Missed call (no text)" };
 
