@@ -77,11 +77,18 @@ def test_unknown_and_ambiguous_keyword_not_grounded():
             assert not result["grounded"]
 
 
+def model_answer():
+    """A model that looks up PM-KISAN and answers from it, so the reply reaches the guardrail."""
+    client = MagicMock()
+    client.converse.side_effect = [message([call("lookup_scheme", {"scheme_id": "PM_KISAN"})], "tool_use"),
+                                   message([{"text": "PM-KISAN: Rs6000/year in 3 instalments. Src pmkisan.gov.in"}])]
+    return client
+
+
 @pytest.mark.parametrize("guard_error", [False, True])
 def test_guardrail_failure_no_bypass(monkeypatch, guard_error):
     monkeypatch.setenv("GUARDRAIL_ID", "guard")
-    client = MagicMock()
-    client.converse.side_effect = RuntimeError("model offline")
+    client = model_answer()
     client.apply_guardrail.side_effect = RuntimeError("guard offline") if guard_error else None
     client.apply_guardrail.return_value = {"action": "GUARDRAIL_INTERVENED"}
     with patch("assistant.boto3.client", return_value=client):
@@ -92,12 +99,23 @@ def test_guardrail_failure_no_bypass(monkeypatch, guard_error):
 
 def test_guardrail_without_grounding_policy_fails_closed(monkeypatch):
     monkeypatch.setenv("GUARDRAIL_ID", "guard")
-    client = MagicMock()
-    client.converse.side_effect = RuntimeError("offline")
+    client = model_answer()
     client.apply_guardrail.return_value = {"action": "NONE"}
     with patch("assistant.boto3.client", return_value=client):
         result = assistant.answer_free_text("PM Kisan", "en")
     assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+
+
+def test_offline_fallback_is_verified_text_and_skips_guardrail(monkeypatch):
+    monkeypatch.setenv("GUARDRAIL_ID", "guard")
+    client = MagicMock()
+    client.converse.side_effect = RuntimeError("account not verified")
+    client.apply_guardrail.side_effect = RuntimeError("guard offline")
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("PM Kisan", "en")
+    client.apply_guardrail.assert_not_called()
+    assert result["grounded"] and result["guardrail"] == "SKIPPED" and "6000" in result["reply"]
+    validate(result)
 
 
 @pytest.mark.parametrize("content", [[{"text": "Invented Rs9999 benefit"}], [call(args={"scheme_id": "unknown"})],

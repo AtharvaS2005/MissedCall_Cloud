@@ -61,8 +61,15 @@ Parameters:
     AllowedValues: ["true", "false"]
     Description: Create a Bedrock Guardrail with a contextual grounding check (try on the dev stack first)
 
+  CreateFrontend:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Create the S3 + CloudFront browser demo (new AWS accounts may need CloudFront verification first)
+
 Conditions:
   CreateGuardrail: !Equals [!Ref EnableGuardrail, "true"]
+  CreateFrontendCond: !Equals [!Ref CreateFrontend, "true"]
 
 Globals:
   Function:
@@ -246,6 +253,7 @@ Resources:
 
   FrontendBucket:
     Type: AWS::S3::Bucket
+    Condition: CreateFrontendCond
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
@@ -255,6 +263,7 @@ Resources:
 
   CloudFrontOAC:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: CreateFrontendCond
     Properties:
       OriginAccessControlConfig:
         Name: !Sub "${AWS::StackName}-oac"
@@ -264,6 +273,7 @@ Resources:
 
   FrontendDistribution:
     Type: AWS::CloudFront::Distribution
+    Condition: CreateFrontendCond
     Properties:
       DistributionConfig:
         Enabled: true
@@ -293,6 +303,7 @@ Resources:
 
   FrontendBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    Condition: CreateFrontendCond
     Properties:
       Bucket: !Ref FrontendBucket
       PolicyDocument:
@@ -313,11 +324,14 @@ Outputs:
     Description: HTTP API Gateway endpoint URL
     Value: !Sub "https://${MissedCallHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
   FrontendBucketName:
+    Condition: CreateFrontendCond
     Description: S3 bucket for static React/Vite frontend
     Value: !Ref FrontendBucket
   CloudFrontURL:
+    Condition: CreateFrontendCond
     Description: Public HTTPS CloudFront URL (zero login wall)
     Value: !Sub "https://${FrontendDistribution.DomainName}"
   CloudFrontDistributionId:
+    Condition: CreateFrontendCond
     Description: CloudFront Distribution ID for cache invalidation
     Value: !Ref FrontendDistribution

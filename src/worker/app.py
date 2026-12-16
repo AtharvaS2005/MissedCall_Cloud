@@ -278,7 +278,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                     route["ttl_seconds"] = 10800
                 elif "get_mandi_price" in assistant_result["tools_used"]:
                     route["ttl_seconds"] = 21600
-                bedrock_used = True
+                # Only show Bedrock in the pipeline when the model actually answered (not the offline fallback).
+                bedrock_used = tokens_used > 0
                 # Input script wins over the emulator's default language hint.
                 allow_unicode = any("\u0900" <= ch <= "\u097f" for ch in raw_llm_reply)
                 grounded_data = {"source": "ASSISTANT_GROUNDED" if assistant_result["grounded"] else "UNAVAILABLE"}

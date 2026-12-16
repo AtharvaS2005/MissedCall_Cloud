@@ -36,8 +36,8 @@ def _language(text, lang):
 
 def _unsure(lang):
     return {
-        "mr-deva": "खात्रीशीर माहिती नाही. किसान कॉल सेंटर 1551 वर विचारा.",
-        "hi-deva": "पक्की जानकारी नहीं। किसान कॉल सेंटर 1551 पर पूछें।",
+        "mr-deva": "खात्रीशीर माहिती नाही. HELP पाठवा. शेती 1551, ज्येष्ठ 14567, महिला 181, आपत्काल 112",
+        "hi-deva": "पक्की जानकारी नहीं। HELP भेजें। किसान 1551, बुजुर्ग 14567, महिला 181, आपात 112",
         "mr-latn": "Pakki mahiti nahi. HELP pathva. Sheti 1551, jyeshtha 14567, mahila 181, emergency 112.",
         "hi-latn": "Pakki jankari nahi. HELP bhejein. Kisan 1551, buzurg 14567, mahila 181, emergency 112.",
     }.get(lang, "No verified answer. Text HELP. Farmers 1551, elders 14567, women 181, emergency 112.")
@@ -102,6 +102,7 @@ def answer_free_text(text: str, lang: str) -> dict:
     facts = []
     client = None
     reply = ""
+    deterministic = False
     try:
         client = boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-south-1"),
                               config=Config(connect_timeout=1, read_timeout=3, retries={"total_max_attempts": 1}))
@@ -147,13 +148,15 @@ def answer_free_text(text: str, lang: str) -> dict:
     except Exception:
         reply, entry = _deterministic(text, lang)
         facts = [entry] if entry else []
+        deterministic = True
         if entry:
             result["tools_used"].append("lookup_scheme")
 
     if not facts or not reply or len(reply) > 140:
         return result
     guardrail_id = os.environ.get("GUARDRAIL_ID")
-    if guardrail_id:
+    # A deterministic reply is the verified scheme text itself, so there is no model output to ground.
+    if guardrail_id and not deterministic:
         # Fail closed on both intervention and API errors; never bypass a configured guardrail.
         result["guardrail"] = "BLOCKED"
         try:

@@ -10,6 +10,12 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 
 ROOT = Path(__file__).resolve().parents[1]
+# Tests must never reach a real AWS account, whatever the developer is logged in to.
+os.environ["AWS_ACCESS_KEY_ID"] = "testing"
+os.environ["AWS_SECRET_ACCESS_KEY"] = "testing"
+os.environ.pop("AWS_PROFILE", None)
+os.environ["AWS_CONFIG_FILE"] = os.devnull
+os.environ["AWS_SHARED_CREDENTIALS_FILE"] = os.devnull
 os.environ.setdefault("AWS_DEFAULT_REGION", "ap-south-1")
 os.environ.setdefault("AWS_REGION", "ap-south-1")
 os.environ.setdefault("DDB_TABLE_NAME", "test-core")

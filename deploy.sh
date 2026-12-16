@@ -24,6 +24,11 @@ if [[ "$STACK_NAME" == "missedcall-cloud" && -z "${TEXTBEE_API_KEY:-}" && "${ALL
   exit 1
 fi
 
+# Git Bash on Windows does not run sam.cmd as "sam".
+if ! command -v sam >/dev/null 2>&1 && command -v sam.cmd >/dev/null 2>&1; then
+  sam() { sam.cmd "$@"; }
+fi
+
 # sam build needs the Lambda runtime's Python (3.12) first on PATH.
 if command -v py >/dev/null 2>&1 && py -3.12 --version >/dev/null 2>&1; then
   PY312_DIR="$(py -3.12 -c 'import os, sys; print(os.path.dirname(sys.executable))')"
@@ -33,22 +38,26 @@ fi
 
 echo "==> [1/4] Building & deploying AWS SAM stack ($STACK_NAME in $REGION)..."
 sam build
+# SAM rejects "Key=" with an empty value, so only non-empty settings are passed.
+# Empty ones fall back to their empty template defaults, which is the intended value.
+PARAMS=()
+add_param() { [[ -n "$2" ]] && PARAMS+=("$1=$2"); return 0; }
+add_param SmsMode "${SMS_MODE:-EMULATOR_ONLY}"
+add_param DataGovApiKey "${DATA_GOV_API_KEY:-}"
+add_param TextBeeSendUrl "${TEXTBEE_SEND_URL:-}"
+add_param TextBeeApiKey "${TEXTBEE_API_KEY:-}"
+add_param TextBeeWebhookSecret "${TEXTBEE_WEBHOOK_SECRET:-}"
+add_param TextBeeDeviceId "${TEXTBEE_DEVICE_ID:-}"
+add_param TextBeeTestPhone "${TEXTBEE_TEST_PHONE:-}"
+add_param DltEntityId "${DLT_ENTITY_ID:-}"
+add_param DltTemplateId "${DLT_TEMPLATE_ID:-}"
+add_param DemoOpenUntil "${DEMO_OPEN_UNTIL:-0}"
+add_param MissedCallSecret "${MISSEDCALL_SECRET:-}"
+add_param AssistantModelId "${ASSISTANT_MODEL_ID:-apac.amazon.nova-lite-v1:0}"
+add_param EnableGuardrail "${ENABLE_GUARDRAIL:-false}"
+add_param CreateFrontend "${CREATE_FRONTEND:-true}"
 sam deploy --stack-name "$STACK_NAME" --region "$REGION" --no-confirm-changeset --resolve-s3 \
-  --capabilities CAPABILITY_IAM \
-  --parameter-overrides \
-    "SmsMode=${SMS_MODE:-EMULATOR_ONLY}" \
-    "DataGovApiKey=${DATA_GOV_API_KEY:-}" \
-    "TextBeeSendUrl=${TEXTBEE_SEND_URL:-}" \
-    "TextBeeApiKey=${TEXTBEE_API_KEY:-}" \
-    "TextBeeWebhookSecret=${TEXTBEE_WEBHOOK_SECRET:-}" \
-    "TextBeeDeviceId=${TEXTBEE_DEVICE_ID:-}" \
-    "TextBeeTestPhone=${TEXTBEE_TEST_PHONE:-}" \
-    "DltEntityId=${DLT_ENTITY_ID:-}" \
-    "DltTemplateId=${DLT_TEMPLATE_ID:-}" \
-    "DemoOpenUntil=${DEMO_OPEN_UNTIL:-0}" \
-    "MissedCallSecret=${MISSEDCALL_SECRET:-}" \
-    "AssistantModelId=${ASSISTANT_MODEL_ID:-apac.amazon.nova-lite-v1:0}" \
-    "EnableGuardrail=${ENABLE_GUARDRAIL:-false}"
+  --capabilities CAPABILITY_IAM --parameter-overrides "${PARAMS[@]}"
 
 get_output() {
   aws cloudformation describe-stacks \
@@ -66,6 +75,12 @@ CF_URL=$(get_output "CloudFrontURL")
 echo "==> API Endpoint: $API_URL"
 echo "==> S3 Bucket:    $BUCKET_NAME"
 echo "==> CloudFront:   $CF_URL"
+
+if [[ -z "$BUCKET_NAME" || "$BUCKET_NAME" == "None" ]]; then
+  echo "==> No frontend in this stack (CREATE_FRONTEND=false). Run it locally with:"
+  echo "    cd frontend && VITE_API_URL=$API_URL npm run dev"
+  exit 0
+fi
 
 echo "==> [2/4] Building React + Vite frontend with VITE_API_URL=$API_URL..."
 pushd frontend >/dev/null

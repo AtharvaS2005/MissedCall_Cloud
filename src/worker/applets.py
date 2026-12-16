@@ -339,8 +339,10 @@ def build_deterministic_fallback_reply(intent: str, data: dict[str, Any], lang_m
                     f"{data['national_count']} mkts in India {data['arrival_date']}: median Rs{data['national_median']}/qtl "
                     f"(Rs{data['national_min']}-{data['national_max']}). Src AGMARKNET.")
         prefix = "Historical " if data.get("resolution") == "historical" else ""
-        if data.get("resolution") in {"district", "state"}:
-            prefix = f"{data['requested_market']}: no report today. Nearby: "
+        if data.get("resolution") == "district":
+            prefix = f"{data['requested_market']}: no report today. Same district: "
+        elif data.get("resolution") == "state":
+            prefix = f"{data['requested_market']}: no report today. In Maharashtra: "
         where = data["market"]
         if data.get("resolution") in {"district", "state"} and data.get("district"):
             where = f"{data['market']} ({data['district']})"
