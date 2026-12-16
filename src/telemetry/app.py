@@ -59,7 +59,7 @@ def summarize(item: dict[str, Any]) -> dict[str, Any]:
         "one_sms_pct": round(100 * get("one_sms") / n, 1) if n else None,
         "avg_latency_ms": round(get("latency_ms_total") / n) if n else None,
         "bedrock_answers": get("bedrock_answers"), "bedrock_tokens": get("bedrock_tokens"),
-        "cache_hits": get("cache_hits"), "sos_alerts": get("sos_alerts"),
+        "cache_hits": get("cache_hits"), "sos_alerts": get("sos_alerts"), "scams_flagged": get("scams_flagged"),
         "aws_cost_inr": round(get("cost_inr_micro") / 1_000_000, 4),
         "aws_cost_per_answer_inr": round(get("cost_inr_micro") / 1_000_000 / n, 5) if n else None,
     }

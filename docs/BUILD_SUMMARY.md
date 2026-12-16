@@ -43,7 +43,7 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 6. Made it usable without learning commands: a numbered menu, Hindi/Marathi/English in either script, `bachao` for SOS.
 7. Added community water and train reports, and live impact measurement (`/stats`, web panel, CloudWatch dashboard).
 8. Added official disaster alerts (NDMA SACHET, polled every 15 minutes by EventBridge Scheduler, with SMS subscriptions), bank-fraud guidance that switches to the new RBI rule on 1 Jan 2027, rural jobs wages for every state, ration entitlement, PIN lookup, the UGC fake-university check and a below-MSP flag on mandi prices.
-9. Wrote 415 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, scam check, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
+9. Wrote 444 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, scam check, reply language, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
 10. Added a scam check for forwarded SMS (`CHECK <message>`, or a forwarded message with strong warning signs). It names the signs it found and points to 1930.
 
 ### Scope and honesty

@@ -118,6 +118,7 @@ export interface StatsSummary {
   bedrock_tokens: number;
   cache_hits: number;
   sos_alerts: number;
+  scams_flagged?: number;
   aws_cost_inr: number;
   aws_cost_per_answer_inr: number | null;
 }

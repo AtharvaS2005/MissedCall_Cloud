@@ -25,7 +25,7 @@ TOPICS = {
     "TRAIN_STATUS": "community", "RAIL": "community", "WATER": "community",
     "AIR": "air", "MSP": "msp", "CERTIFICATE": "certificates",
     "ALERT": "alerts", "ALERT_SUB": "alerts", "FRAUD": "rights", "WAGE": "rights", "RATION_HAQ": "rights",
-    "PIN": "other", "FAKE_UNI": "rights", "SCAM_CHECK": "rights",
+    "PIN": "other", "FAKE_UNI": "rights", "SCAM_CHECK": "scams",
 }
 
 
@@ -55,6 +55,7 @@ def record(table: Any, trace: dict[str, Any], *, now: float | None = None) -> No
             "bedrock_tokens": int(trace.get("tokens", 0)),
             "cache_hits": 1 if trace.get("cache_hit") else 0,
             "sos_alerts": int(trace.get("sos_alerts", 0)),
+            "scams_flagged": 1 if trace.get("scam_verdict") in ("LIKELY_SCAM", "CAREFUL") else 0,
             "cost_inr_micro": int(Decimal(str(trace.get("cost_inr", 0))) * 1_000_000),
         }
         names = {f"#k{i}": k for i, k in enumerate(counters)}
@@ -72,9 +73,11 @@ def record(table: Any, trace: dict[str, Any], *, now: float | None = None) -> No
                 "Namespace": NAMESPACE, "Dimensions": [[]],
                 "Metrics": [{"Name": "Answered", "Unit": "Count"}, {"Name": "ReplyLatency", "Unit": "Milliseconds"},
                             {"Name": "OneSmsReply", "Unit": "Count"}, {"Name": "BedrockTokens", "Unit": "Count"},
-                            {"Name": "SosAlerts", "Unit": "Count"}, {"Name": "RealPhone", "Unit": "Count"}]}]},
+                            {"Name": "SosAlerts", "Unit": "Count"}, {"Name": "RealPhone", "Unit": "Count"},
+                            {"Name": "ScamsFlagged", "Unit": "Count"}]}]},
             "Answered": 1, "ReplyLatency": counters["latency_ms_total"], "OneSmsReply": counters["one_sms"],
             "BedrockTokens": counters["bedrock_tokens"], "SosAlerts": counters["sos_alerts"],
+            "ScamsFlagged": counters["scams_flagged"],
             "RealPhone": counters["real_phone"], "topic": TOPICS.get(str(trace.get("intent")), "other"),
         }))
     except Exception as exc:  # counters must never stop a reply

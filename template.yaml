@@ -368,7 +368,7 @@ Resources:
           {"widgets": [
             {"type": "metric", "x": 0, "y": 0, "width": 8, "height": 6, "properties": {
               "title": "Questions answered", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "view": "timeSeries",
-              "metrics": [["MissedCallCloud", "Answered", {"label": "All answers"}], [".", "RealPhone", {"label": "From real phones"}], [".", "SosAlerts", {"label": "SOS contacts alerted"}]]}},
+              "metrics": [["MissedCallCloud", "Answered", {"label": "All answers"}], [".", "RealPhone", {"label": "From real phones"}], [".", "SosAlerts", {"label": "SOS contacts alerted"}], [".", "ScamsFlagged", {"label": "Scam SMS flagged"}]]}},
             {"type": "metric", "x": 8, "y": 0, "width": 8, "height": 6, "properties": {
               "title": "Reply time (ms)", "region": "${AWS::Region}", "period": 300, "view": "timeSeries",
               "metrics": [["MissedCallCloud", "ReplyLatency", {"stat": "Average", "label": "Average"}], ["...", {"stat": "p90", "label": "p90"}]]}},

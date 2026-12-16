@@ -127,4 +127,4 @@ API Gateway for the webhooks. Lambda on arm64 for cheap compute. SQS with a DLQ 
 - **58.6%** of rural women have ever used the internet (NFHS-6), so about 4 in 10 still haven't
 - **88%** of farm holdings are under 2 hectares (Agriculture Census 2021-22, provisional)
 - **141** mandis reporting onion prices on the day we tested
-- **415** unit tests
+- **444** unit tests

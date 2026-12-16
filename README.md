@@ -15,7 +15,7 @@ Send an SMS, or just give a missed call, from any phone, including a ₹1,000 ke
 - an answer about a government scheme or helpline, grounded in official sources
 - or an alert to the user's trusted contacts
 
-Type in Hindi, Marathi or English, in English letters or Devanagari. The point is not only "no internet": even with a smartphone, this information sits in English portals, PDFs and Acts, behind OTPs and captchas. We turn twelve clicks into one SMS.
+Type in Hindi, Marathi or English, in English letters or Devanagari, and the reply comes back the same way: the scam check, fraud help, SOS, water/train reports and MSP have written Marathi and Hindi versions (`src/worker/i18n.py`), falling back to English letters when Devanagari won't fit one SMS. The point is not only "no internet": even with a smartphone, this information sits in English portals, PDFs and Acts, behind OTPs and captchas. We turn twelve clicks into one SMS.
 
 ---
 
@@ -126,7 +126,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (415)
+# tests (444)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 
