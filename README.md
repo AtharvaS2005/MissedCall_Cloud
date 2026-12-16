@@ -1,115 +1,127 @@
-# MissedCall Cloud — Zero-Internet Serverless OS for Feature Phones
+# MissedCall Cloud
 
-> **Techfest, IIT Bombay × AWS — Campus to Cloud Hackathon (2026–27)**  
-> **Live AWS Prototype (Zero Login Wall):** https://d2c7qf5fnxe561.cloudfront.net  
-> **Live API Health Endpoint:** https://uhkx78rqcc.execute-api.ap-south-1.amazonaws.com/health  
-> **Region:** `ap-south-1` (AWS Asia Pacific — Mumbai) • **100% VPC-Free Serverless** • **Post-July 2025 AWS Free Plan Compliant**
+**Public information and a safety alert on any phone, with no internet and no app.**
 
-Any **₹1,000 keypad feature phone** with **zero mobile data** triggers cloud intelligence via a **Missed Call (₹0 airtime)** or **2-word Romanized SMS** and receives a verified, persistent, **1-segment vernacular SMS** in under 4 seconds (and **5–15 ms** on DynamoDB cache hit).
+> Techfest IIT Bombay × AWS, Campus to Cloud Hackathon 2026–27
+> Live prototype: https://d2c7qf5fnxe561.cloudfront.net
+> Region: AWS Asia Pacific (Mumbai), `ap-south-1`. Fully serverless and defined in AWS SAM.
 
----
-
-## 1. The Problem: India's 710M Usage Gap & 2026 Regulatory Tailwind
-- **710 Million Offline Under Coverage:** 710M Indians live within mobile broadband signal coverage yet do not use mobile internet (~23% of the global usage gap; GSMA / Voice&Data, Sept 2026).
-- **21% Rural–Urban Divide:** Rural teledensity trails at **60.32%** vs. **94.31%** overall (TRAI Q1 FY26–27, Oct 2026).
-- **36% Sub-\$100 Smartphone Contraction:** Rising AI memory prices are projected to shrink global sub-\$100 smartphone shipments by 36% in 2026 (Counterpoint / GSMA).
-- **TRAI Sept 21, 2026 Mandate:** Airtel, Jio, and Vi are legally required to offer discounted **Voice-and-SMS-only Special Tariff Vouchers (STVs)** for feature-phone users.
-
-MissedCall Cloud turns **Voice + SMS** into a zero-internet operating system for:
-1. **Krishi Mandi (`KANDA LASALGAON` / Missed Call #1):** Live `data.gov.in` AGMARKNET APMC commodity prices (`4.0s` timeout + fallback, **6h TTL**).
-2. **Mumbai/Thane Rail Pulse (`RAIL CENTRAL` / Missed Call #2):** Central Railway (Thane–CSMT) delay alerts & next fast train advisories for 7.65M daily commuters (**15m TTL**).
-3. **Municipal Water & Civic (`PANI WARD 4` / Missed Call #3):** Ward-level water-supply timings & 10% water-cut advisories (**12h TTL**).
-4. **Welfare Micro-Assistant (`ASK PM KISAN` / `#`):** Grounded Q&A for PM-KISAN & MahaDBT in colloquial Hinglish/Marathi (**24h TTL**).
+Send an SMS, or just give a missed call, from any phone, including a ₹1,000 keypad phone with no data pack. AWS answers with **one SMS** containing:
+- today's mandi price, from AGMARKNET on data.gov.in
+- a 3-day weather forecast, from Open-Meteo
+- an answer about a government scheme or helpline, grounded in official sources
+- or an alert to the user's trusted contacts
 
 ---
 
-## 2. System Architecture & Diagrams
+## 1. The problem
 
-### User Flow Diagram
-![User Flow Diagram](docs/diagrams/user-flow-diagram.jpg)
+Phones are nearly universal in India. Internet use is not.
 
-### AWS Services Architecture (`ap-south-1` Mumbai)
+| | | Source |
+|---|---|---|
+| Rural households with a phone | **94.2%** | NSO, Comprehensive Annual Modular Survey 2022-23 ([PIB](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2063571)) |
+| People under mobile broadband coverage who don't use mobile internet | **~710 million**: 47% of the population, 36% of adults | GSMA Intelligence 2025 ([Voice&Data](https://www.voicendata.com/telecom/indias-mobile-internet-gap-leaves-710-million-people-offline-12553445)) |
+| Rural women aged 15–49 who have ever used the internet | **24.6%** (NFHS-5, 2019-21), **58.6%** (NFHS-6, 2023-24) | NFHS, via [Dataful](https://insights.dataful.in/articles/womens-internet-use-nearly-doubles-but-access-gaps-remain) |
+| Farm holdings of 2 hectares or less | **88%** | RBI, citing Agriculture Census 2021-22 (provisional) ([RBI](https://website.rbi.org.in/documents/87730/30842423/19thCDDeshmukhMemorialLecture28112024.pdf)) |
+
+Owning a smartphone is also not the same as having one when you need it. The family smartphone is often shared, the data pack runs out, and the information sits in English-language portals behind logins. An SMS needs no app, no login and no data, and it stays on the phone to reread.
+
+**We build for the floor, not the ceiling.** If it works on 100% of phones, it works for everyone. Indians already trust missed calls: banks have long offered balance checks by missed call. We do the same for public information.
+
+## 2. What it does
+
+| Send | Get back (one SMS) | Data |
+|---|---|---|
+| `KANDA LASALGAON`, `TOMATO PUNE` | Today's modal price with market and date. If that market hasn't reported yet, the nearest district or state market, or the median across all markets reporting today. | AGMARKNET (data.gov.in), live |
+| `MAUSAM NASHIK` | Rain chance, rainfall and temperature for the next 2 days, with a simple spraying rule | Open-Meteo, live |
+| Any question in Hinglish, Marathi or English, e.g. `pension kaise milega?` | A short answer with its official source, or "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
+| `SAFE ADD 9876543210` | Saves up to 3 trusted contacts | DynamoDB |
+| `SOS` or **3 missed calls within 2 minutes** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
+| A **missed call** | Repeats your last price or weather query (new callers get HELP) | DynamoDB |
+| `HELP` | The list of commands | |
+
+The knowledge file (`src/worker/schemes.json`) covers 23 schemes and helplines. Each has its official URL and a `last_verified` date:
+- **Farmers:** PM-KISAN, crop insurance (PMFBY), Kisan Credit Card, Soil Health Card, Kisan Call Centre 1551
+- **Students:** National Scholarship Portal, MahaDBT
+- **Elderly and women:** NSAP old-age, widow and disability pensions; Sanjay Gandhi Niradhar; Shravanbal
+- **Ration:** NFSA, One Nation One Ration Card
+- **Health:** Ayushman Bharat PM-JAY, 108, 104, Tele-MANAS 14416
+- **Safety:** 112, 181, 14567, 1098, 1930
+
+**What it does not do:** there is no official live API for Mumbai suburban trains or ward water supply. Those commands say so and point to the official source. SOS is **not** an emergency service: every SAFE/SOS reply points to 112.
+
+## 3. Architecture
+
 ![AWS Services Architecture](docs/diagrams/aws-architecture-ap-south-1.jpg)
 
-### Entire System Architecture
-![Entire System Architecture](docs/diagrams/entire-system-architecture.jpg)
-
-### Real Use Case Diagram
-![Use Case Diagram](docs/diagrams/use-case-diagram.jpg)
-
----
-
-## 3. Core Technical Innovations
-1. **Deterministic GSM-7 / UCS-2 Compression Guard ([`src/worker/gsm_guard.py`](src/worker/gsm_guard.py)):**
-   - A single Unicode Rupee symbol (`₹`, `U+20B9`) flips SMS encoding from **GSM-7 (160 septets/seg)** to **UCS-2 (70 chars/seg)**, instantly doubling telecom cost. Unconstrained Devanagari balloons to **3 segments** (₹540/1K vs. ₹180/1K).
-   - Our post-LLM deterministic guard replaces `₹` → `Rs`, normalizes smart quotes/dashes, strips emojis, counts GSM-7 extended characters (`^{}\\[~]|€`) as **2 septets**, and hard-caps `body + " -MCC"` to **1 billed segment** (`<= 160` GSM-7 septets, or `<= 70` chars for native Devanagari).
-   - Verified via reproducible unit tests in [`docs/gsm7_benchmarks.py`](docs/gsm7_benchmarks.py).
-2. **Single-Table DynamoDB Design (`CoreTable`):**
-   - `CACHE#<INTENT>#<KEY>` | `LANG#<mode>` — Verified 1-segment SMS cache with per-applet TTL (`6h` Mandi, `15m` Rail, `12h` Water, `24h` ASK).
-   - `RATE#<E164>` | `DAY#<YYYY-MM-DD>` — Atomic `ADD` counter enforcing `<= 15 queries/day` per real number to block SMS-pumping.
-   - `TRACE#<YYYY-MM-DD>` | `TS#<epoch_ms>#<short_id>` — 7-day TTL live telemetry stream powering the CloudFront UI.
-3. **Dual-Mode Telecom Strategy (`SMS_MODE`):**
-   - `EMULATOR_ONLY`: Public CloudFront web demo with zero login wall.
-   - `TEXTBEE_P2P`: Zero-DLT live cellular SMS delivery to physical ₹1,000 keypad phones via Android SIM gateway.
-   - `SNS_DLT`: Production India Service Implicit DLT route (`AWS.MM.SMS.EntityId` & `AWS.MM.SMS.TemplateId`).
-
----
-
-## 4. Modeled Unit Economics (Per 1,000 Queries, 85% Cache Hit)
-| Component | Modeled Cost / 1,000 Queries (INR) |
-| :--- | :--- |
-| **Entire AWS Serverless Stack** (API GW + SQS + Arm64 Lambda + DynamoDB + Bedrock Nova Micro) | **₹0.80** (₹80.12/mo at 100K queries) |
-| **Telecom SMS Egress** (1-Segment GSM-7 @ ₹0.18/SMS) | **₹180.00** (vs. ₹543.13 unoptimized 3-seg Devanagari) |
-| **Grand Total Operating Cost** | **₹0.1808 / citizen query** (**-66.7% total cost**, **-74.4% AWS cost**, **-70.6% latency**) |
-
----
-
-## 5. Repository Structure
-```text
-MissedCall_Cloud/
-├── template.yaml                 # Complete AWS SAM IaC (Backend + S3/CloudFront OAC)
-├── samconfig.toml                # ap-south-1 deployment configuration
-├── deploy.sh                     # End-to-end deploy script (SAM + Vite + S3 + CF invalidation)
-├── src/
-│   ├── ingest/app.py             # POST /webhook: validation, atomic DDB rate limit, SQS enqueue
-│   ├── worker/
-│   │   ├── app.py                # SQS consumer, DDB cache, Bedrock Nova Micro, SMS dispatch
-│   │   ├── gsm_guard.py          # Deterministic GSM-7 / UCS-2 sanitizer & segment counter
-│   │   └── applets.py            # AGMARKNET API + Rail + Municipal Water + ASK handlers
-│   └── telemetry/app.py          # GET /traces & GET /health
-├── frontend/                     # React 18 + TS + Vite + Tailwind + Radix UI + Framer Motion + Recharts
-├── docs/
-│   ├── diagrams/                 # 4 System & Architecture Diagrams
-│   ├── gsm7_benchmarks.py        # Reproducible unit test proving ₹ U+20B9 trap
-│   ├── IDEA_BRIEF.md             # Hackathon Round 1 Idea Brief
-│   └── BUILD_SUMMARY.md          # Hackathon Round 1 Build Summary
-└── README.md
+```
+Phone ──SMS / missed call──► Android gateway (TextBee + MacroDroid) ──HTTPS──┐
+Browser handset (CloudFront + S3) ──HTTPS───────────────────────────────────┤
+                                                                            ▼
+                     API Gateway (HTTP API) ─► Ingest Lambda ─► SQS (+ DLQ) ─► Worker Lambda
+                                                   │                             │
+                                       rate limits │                             ├─► DynamoDB: cache, contacts, traces
+                                                   ▼                             ├─► data.gov.in / Open-Meteo
+                                               DynamoDB                          ├─► Bedrock (Nova Lite, tool use)
+                                                                                 ├─► Bedrock Guardrails (grounding)
+                                                                                 └─► GSM-7 guard ─► SMS reply
 ```
 
----
+| AWS service | Why |
+|---|---|
+| **API Gateway HTTP API** | One HTTPS entry for the browser, signed SMS webhooks and the missed-call webhook |
+| **Lambda (arm64, Python 3.12)** | Ingest replies in milliseconds; the worker does the slow work; telemetry is read-only |
+| **SQS + dead-letter queue** | Absorbs bursts (morning mandi hours), retries failures, isolates bad messages |
+| **DynamoDB (single table, TTL)** | Reply cache (6 h prices, 3 h weather), daily rate limits, trusted contacts, missed-call patterns, 7-day traces |
+| **Amazon Bedrock (Nova Lite)** | Understands free-text Hinglish/Marathi and calls tools: mandi price, weather, scheme lookup. Never answers from memory. |
+| **Bedrock Guardrails** | Contextual grounding check: an answer not supported by the tool results is replaced with a helpline referral |
+| **S3 + CloudFront (OAC)** | Public browser demo with no login |
+| **CloudWatch Logs**, **AWS SAM** | Logging; the whole stack is one template |
 
-## 6. Quick Start & Verification
+### Engineering details
+- **One SMS, always.** A single `₹` switches an SMS from GSM-7 (160 characters) to UCS-2 (70), doubling or tripling the billed segments. `src/worker/gsm_guard.py` replaces `₹` with `Rs`, normalises quotes and dashes, counts GSM-7 extension characters as 2, and caps every reply at one segment.
+- **Abuse limits.** The browser is limited per IP and globally. Real numbers are limited per day, and SOS has its own bucket so it is never blocked. The browser can never choose which real number receives an SMS.
+- **Idempotent delivery.** Each inbound SMS or missed call is answered once, even if SQS delivers it twice.
+- **Privacy.** Public traces show masked numbers and expire after 7 days. Real-phone traces are kept separate from the public feed.
 
-### Run GSM-7 `₹`-Trap Unit Tests
+## 4. Cost
+
+AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, and a Nova Lite call costs well under a paisa. The SMS itself dominates, which is why the one-segment guard matters. Exact per-query figures are recorded in each trace (`cost_inr`) and shown in the demo.
+
+## 5. Run and deploy
+
 ```bash
-python docs/gsm7_benchmarks.py
+# tests (227)
+pip install boto3 pytest
+cd tests && python -m pytest -q
+
+# deploy: needs AWS CLI, SAM CLI and Python 3.12
+cp deploy.env.example deploy.env   # fill in; git-ignored
+bash deploy.sh                     # dev stack by default; prints the URLs
 ```
 
-### Deploy Backend + Frontend to AWS (`ap-south-1`)
-```bash
-sam build
-sam deploy --no-confirm-changeset
-```
-Then build and sync `frontend/` with your `ApiEndpoint` output:
-```bash
-cd frontend
-npm ci
-VITE_API_URL=<ApiEndpoint> npm run build
-aws s3 sync dist/ s3://<FrontendBucketName>/ --delete --region ap-south-1
-aws cloudfront create-invalidation --distribution-id <CloudFrontDistributionId> --paths "/*"
-```
+`deploy.sh` passes every parameter on every deploy, so a redeploy cannot silently wipe the SMS gateway settings.
 
----
+### Connecting a real phone
+- **SMS:** the TextBee app on an Android phone forwards incoming SMS to `POST /webhook/textbee` (HMAC-signed) and sends replies.
+- **Missed calls:** on the same phone, MacroDroid's *Call Missed* trigger sends `POST /webhook/missedcall` with header `x-missedcall-secret` and body `{"caller": "<caller number>"}`.
+- **Demo window:** `DEMO_OPEN_UNTIL` (epoch seconds) lets any Indian mobile use the service, with small daily limits, during the demo.
+- **Production path:** replace the Android gateway with SNS and a TRAI DLT-registered template (`SMS_MODE=SNS_DLT`, already coded), and a missed-call number from a telecom provider.
 
-## 7. Research Foundations
-Grounded in **18 peer-reviewed papers** across HCI4D, GSM protocols, Indic NLP, black-box LLM length control, and serverless systems (*Avaaj Otalo* CHI'10, *CGNet Swara* ICTD'12, *Mobile Vaani* ICTD'15/16, *Polly* ICTD'16, *Baang* CHI'18, *Snowball Sampling* CSCW'15, *Learn2Earn* CSCW'19, *SMSFind* MobiCom'10, *USSD* DEV'15, *FarmChat* IMWUT'18, *Aksharantar* EMNLP'23, *Length Controlled Generation for Black-box LLMs* ACL'25, *Serverless in the Wild* USENIX ATC'20, and *The State of Serverless Applications* IEEE TSE'22).
+## 6. Repository
+
+```
+template.yaml          AWS SAM: API, Lambdas, SQS, DynamoDB, Guardrail, S3, CloudFront
+deploy.sh              build + deploy + frontend upload + cache invalidation
+src/ingest/app.py      webhooks, signatures, rate limits, SQS enqueue
+src/worker/app.py      routing, cache, SAFE/SOS, missed calls, dispatch, traces
+src/worker/applets.py  AGMARKNET and Open-Meteo clients, command parsing
+src/worker/assistant.py Bedrock tool use + Guardrails grounding
+src/worker/schemes.json verified scheme and helpline facts
+src/worker/safety.py   trusted contacts and SOS
+src/worker/gsm_guard.py one-segment SMS guard
+src/telemetry/app.py   /traces and /health
+frontend/              React browser handset + live AWS pipeline view
+tests/                 unit tests
+```

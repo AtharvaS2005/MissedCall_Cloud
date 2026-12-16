@@ -1,27 +1,44 @@
 # MissedCall Cloud
 ## Build summary
 
-Campus to Cloud Hackathon · Techfest, IIT Bombay · 29 November 2026
+Campus to Cloud Hackathon · Techfest, IIT Bombay · Demo Day, 17 December 2026
 
 ### What we built
-A React and TypeScript browser handset and a physical SMS pilot share a serverless backend deployed in AWS Mumbai (ap-south-1). The browser lets judges send commands and see a request-specific trace. The physical pilot uses an Android TextBee gateway and an approved test number.
+A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls from any phone with one SMS. A public browser handset on CloudFront lets anyone try it and watch each request's path through AWS. A real Android phone (TextBee for SMS, MacroDroid for missed calls) connects real handsets.
+
+### AWS services and why
+- **API Gateway HTTP API:** entry point for the browser, HMAC-signed SMS webhooks, a secret-protected missed-call webhook, health and traces.
+- **AWS Lambda (arm64, Python 3.12):**
+  - Ingest validates the request, applies daily limits and queues it in milliseconds.
+  - The worker does the slow work.
+  - Telemetry is read-only.
+- **Amazon SQS + dead-letter queue:** decouples a fast reply to the gateway from slow work, absorbs bursts, and retries.
+- **Amazon DynamoDB (single table, TTL):**
+  - reply cache (6 h prices, 3 h weather)
+  - per-number, per-IP and SOS rate limits
+  - trusted contacts, missed-call patterns, last query per caller
+  - 7-day execution traces
+- **Amazon Bedrock (Nova Lite, Converse with tool use):** understands free-text Hinglish, Marathi or English and calls tools (`get_mandi_price`, `get_weather`, `lookup_scheme`). It is instructed to answer only from tool results.
+- **Amazon Bedrock Guardrails:** a contextual grounding check compares the answer with the tool results. Ungrounded answers become a helpline referral.
+- **Amazon S3 + CloudFront (OAC):** the browser demo, with no login.
+- **CloudWatch Logs and AWS SAM:** logging; the whole stack is one template, deployed with `deploy.sh`.
+
+### Data sources
+- **AGMARKNET daily prices (data.gov.in), live.** If the requested market has not reported today, the reply says so and gives the nearest district or state market, or the national median with its range.
+- **Open-Meteo forecast and geocoding, live.**
+- **23 schemes and helplines** in `schemes.json`, each with its official URL and verification date.
 
 ### Development process
-1. Built the browser handset and AWS request path. An HTTP API accepts a command, an ingest Lambda applies a rate limit, and Amazon SQS buffers accepted requests.
-2. Implemented utility routing, DynamoDB caching, and short-lived SMS conversation context. A worker Lambda processes the queue and returns deterministic replies for the supported scheme guidance and data paths.
-3. Added the GSM-7 guard and an optional Bedrock Nova Micro demonstration. The guard normalizes unsupported characters and fits the reply into one SMS segment. The demo shows how replacing the rupee symbol with Rs can reduce the segment count.
-4. Connected TextBee, verified inbound and outbound SMS on two phones, and added authenticated provider ingress, a test-number allowance, and private SMS traces.
-5. Published the browser demo on S3 and CloudFront. The animated pipeline replays the recorded stages for the matching trace ID and marks stages the worker skipped.
+1. Built the request path (API Gateway → Lambda → SQS → Lambda → DynamoDB) and the one-segment GSM-7 guard. Verified a real SMS round trip on two phones through TextBee.
+2. Replaced bundled sample prices with live AGMARKNET data plus honest fallbacks. Added weather.
+3. Added the Bedrock tool-use assistant, the verified scheme file and the Guardrails grounding check, with a deterministic fallback if Bedrock is unavailable.
+4. Added real missed calls, the trusted-contact SOS, per-IP limits and a demo window for judges' phones.
+5. Wrote 227 unit tests: mandi fallbacks, weather, assistant and guardrail paths, rate limits, SOS, and one-segment replies.
 
-### AWS services and their roles
-- API Gateway HTTP API accepts browser and signed TextBee webhooks and exposes health and public telemetry.
-- AWS Lambda handles ingest, background processing and read-only telemetry. Amazon SQS separates requests from work and includes a dead-letter queue.
-- Amazon DynamoDB stores response cache entries, rate counters, short-lived conversation context and execution traces with expiration timestamps.
-- Amazon Bedrock runs the optional Nova Micro formatting demo. Normal scheme replies use fixed, source-backed text.
-- Amazon S3 and CloudFront host the public frontend. Amazon CloudWatch Logs records Lambda executions. AWS SAM defines the deployable stack.
-
-### Verification and scope
-The team verified a real SMS round trip, browser replies and the animated AWS trace. The repository includes four encoding tests, including a 20-prompt case. To inspect a request, match the trace ID returned by POST /webhook with GET /traces. Live mandi API access is pending. Rail and water report when verified data is unavailable. Missed calls are simulated in the browser.
+### Scope and honesty
+- There is no official live API for Mumbai suburban trains or ward water supply. Those commands say so.
+- SOS is not an emergency service; every reply points to 112.
+- The Android gateway is for the pilot. The production route (SNS with a TRAI DLT template) is coded but not registered.
 
 ### Links
 - [Live prototype](https://d2c7qf5fnxe561.cloudfront.net/)

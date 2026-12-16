@@ -1,25 +1,40 @@
 # MissedCall Cloud
 ## Idea brief
 
-Campus to Cloud Hackathon · Techfest, IIT Bombay · 29 November 2026
+Campus to Cloud Hackathon · Techfest, IIT Bombay · Demo Day, 17 December 2026
 
 ### Problem
-A farmer checking a wholesale market price or a household looking up a government benefit may have cellular service but lack mobile data, an internet-capable phone, or easy access to the relevant portal. The information may be published online, yet the person still needs a practical way to retrieve it when making a decision.
+Almost every rural Indian household has a phone (94.2%, NSO 2022-23). Yet about 710 million people living under mobile broadband coverage do not use mobile internet (GSMA Intelligence 2025). Even in families with a smartphone, it is often shared, the data pack runs out, and the information people need sits in English-language portals behind logins.
+
+That information includes today's mandi price, tomorrow's rain, how to get a pension or an Ayushman card, and which helpline to call. It is published, but it is out of reach at the moment a decision has to be made.
 
 ### Who it serves
-The initial audience is people who can send ordinary SMS, including keypad-phone users. The pilot focuses on short, checkable questions about government schemes and mandi prices in Maharashtra.
+- **Small farmers** (88% of holdings are under 2 hectares): mandi prices, weather, PM-KISAN, crop insurance.
+- **Elderly people and women:** pensions, ration entitlement, health schemes, helplines, and a trusted-contact SOS.
+- **Students:** scholarship portals.
+- **Anyone** with a basic phone, signal and no data.
 
-### Proposed solution
-A user texts a short command to the gateway number and receives a compact reply in the same Messages conversation. They can text HELP to discover commands. A short-lived session lets them send a follow-up such as HOW MUCH? after ASK PM KISAN. The requesting handset needs cellular SMS service. The Android gateway uses internet to forward the request to AWS.
+### How it works
+- The user sends a short SMS, or simply gives a missed call, to the service number. One SMS comes back:
+  - `KANDA LASALGAON`: today's AGMARKNET price, with market and date
+  - `MAUSAM NASHIK`: 2-day rain chance and temperature
+  - any question in Hinglish, Marathi or English: an answer from official sources, with the source named, or an honest "not sure" with the right helpline
+  - a **missed call**: repeats the caller's last price or weather query, at no cost to the caller
+  - `SAFE ADD <number>`, then `SOS` or **3 missed calls**: alerts up to 3 trusted contacts and points to 112
+- On AWS, Amazon Bedrock understands the question and calls tools for live data. Bedrock Guardrails blocks any answer not grounded in that data. A deterministic guard keeps every reply to one SMS segment, the cheapest possible.
 
-### What the prototype demonstrates
-The team tested a real SMS round trip using two phones and a TextBee Android gateway. Judges can try the public browser handset without signing in. Its pipeline replays the steps recorded by AWS for that request. PM-KISAN and MahaDBT replies point to official guidance. Bundled mandi examples are labeled Sample while live API access is pending. Rail and water replies disclose when verified updates are unavailable.
+### Why it is different
+- It works on the phone people already have, with zero data and zero app.
+- A missed call is free for the caller and already familiar from banking.
+- Answers are grounded in tools, with a refusal path, instead of chatbot guesses.
+- Safety alerts work even when typing is unsafe.
 
-### Expected impact and next step
-SMS can make a published answer accessible on a basic handset and leave it available to reread. The team has verified technical delivery. The next pilot should measure task completion, answer comprehension and delivery time with intended users, and cross-check each mandi reply against a dated source record.
+### Impact and next step
+A farmer can check the price before deciding where to sell. An elderly person can find out how to apply for a pension without visiting an office. Someone in danger can alert family with three missed calls.
+
+Next, pilot it with one Nashik-district farmer group and one self-help group. Measure task completion, comprehension of the one-SMS answers, and delivery time. Then move from the Android gateway to a DLT-registered SMS route and a telecom missed-call number.
 
 ### Links
 - [Live prototype](https://d2c7qf5fnxe561.cloudfront.net/)
 - [Code repository](https://github.com/manishraje28/MissedCall_Cloud)
-- [Official PM-KISAN portal](https://www.pmkisan.gov.in/)
-- [Official AGMARKNET dataset](https://data.gov.in/catalog/current-daily-price-various-commodities-various-markets-mandi)
+- [AGMARKNET dataset, data.gov.in](https://data.gov.in/catalog/current-daily-price-various-commodities-various-markets-mandi)
