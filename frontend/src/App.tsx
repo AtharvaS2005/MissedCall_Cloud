@@ -3,9 +3,18 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, BatteryFull, ChevronLeft, Radio, Send, Signal } from "lucide-react";
 import { AwsPipelineVisualizer, PIPELINE_STAGES, didRunStage } from "@/components/AwsPipelineVisualizer";
-import { fetchTraces, isLiveAwsConfigured, sendWebhook, type TraceItem } from "@/lib/api";
+import { fetchTraces, isLiveAwsConfigured, sendWebhook, type LangMode, type TraceItem } from "@/lib/api";
 
-const EXAMPLES = ["ASK PM KISAN", "KANDA LASALGAON", "RAIL CENTRAL", "PANI WARD 4"];
+const EXAMPLES = ["KANDA LASALGAON", "MAUSAM NASHIK", "Pension kaise milega?", "SAFE ADD 9876543210", "SOS", "HELP"];
+const LANGS: { id: LangMode; label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "mr-latn", label: "Marathi (Roman)" },
+  { id: "hi-latn", label: "Hinglish" },
+  { id: "en", label: "English" },
+  { id: "mr-deva", label: "मराठी" },
+];
+// One id per browser tab, so SAFE contacts and follow-ups stay separate between visitors.
+const SESSION_ID = Math.random().toString(36).slice(2, 14);
 const SCHEME_TOPICS: Record<string, string> = { "ASK PM KISAN": "PM_KISAN", "ASK MAHADBT": "MAHADBT" };
 const FOLLOWUPS = ["HOW MUCH", "HOW DO I APPLY", "HOW DO I DO EKYC", "SOURCE"];
 
@@ -23,6 +32,7 @@ export default function App() {
   const [activeStage, setActiveStage] = useState(-1);
   const [error, setError] = useState("");
   const [rupeeTrap, setRupeeTrap] = useState(false);
+  const [lang, setLang] = useState<LangMode>("auto");
   const messageId = useRef(0);
   const logRef = useRef<HTMLDivElement>(null);
   const busy = phase !== "idle";
@@ -85,7 +95,8 @@ export default function App() {
     }
 
     const normalized = message.toUpperCase().replace(/[?.!]+$/, "").replace(/\s+/g, " ");
-    const command = topic && FOLLOWUPS.includes(normalized) ? `FOLLOWUP ${topic} ${normalized}` : normalized;
+    // Free-text questions keep their original casing and script for the assistant.
+    const command = topic && FOLLOWUPS.includes(normalized) ? `FOLLOWUP ${topic} ${normalized}` : message;
     if (!FOLLOWUPS.includes(normalized)) setTopic(SCHEME_TOPICS[normalized]);
     setDraft("");
     const outgoing: Message = { id: ++messageId.current, direction: "out", text: channel === "MISSED_CALL" ? "Simulated missed call" : message };
@@ -97,8 +108,9 @@ export default function App() {
         phone: "+910000000000",
         channel,
         text: command,
-        lang: "en",
+        lang,
         simulate_rupee_trap: trap,
+        session: SESSION_ID,
       });
       setTraceId(response.trace_id);
     } catch (err) {
@@ -117,7 +129,7 @@ export default function App() {
       <main className="demo-workspace">
         <div className="demo-intro">
           <h1>Send a text.<br /> Watch it work.</h1>
-          <p>Try an SMS on the virtual handset and see how the cloud turns it into a reply. A real handset only needs cellular service.</p>
+          <p>Mandi prices, weather, government schemes and a safety alert, on any phone, with no internet. Try it here, or text or give a missed call to the number on screen from a real phone.</p>
         </div>
         <div className="demo-stage">
           <section className="phone-station" aria-label="Virtual SMS phone">
@@ -129,7 +141,7 @@ export default function App() {
                   <div><strong>MissedCall Cloud</strong><small>Text messages</small></div>
                 </div>
                 <div className="phone-log" role="log" aria-label="SMS conversation" ref={logRef}>
-                  {messages.length === 0 && <p className="phone-empty">Send a message to start.<br />Try <strong>ASK PM KISAN</strong> below.</p>}
+                  {messages.length === 0 && <p className="phone-empty">Send a message to start.<br />Try <strong>KANDA LASALGAON</strong> or <strong>SOS</strong> below.</p>}
                   <AnimatePresence initial={false}>
                     {messages.map((message) => (
                       <motion.div key={message.id} className={`sms-bubble sms-${message.direction}`}
@@ -153,6 +165,11 @@ export default function App() {
                 <button key={example} type="button" onClick={() => void send(example, true)} disabled={busy}>{example}</button>
               ))}
               <button type="button" disabled={busy} onClick={() => void send("KANDA LASALGAON", false, "MISSED_CALL", false)}>Simulate missed call</button>
+              <label>Reply language{" "}
+                <select value={lang} onChange={(event) => setLang(event.target.value as LangMode)} disabled={busy}>
+                  {LANGS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </select>
+              </label>
               <label><input type="checkbox" checked={rupeeTrap} onChange={(event) => setRupeeTrap(event.target.checked)} disabled={busy} /> Test ₹ encoding</label>
             </div>
             {error && <p className="phone-error" role="alert">{error}</p>}

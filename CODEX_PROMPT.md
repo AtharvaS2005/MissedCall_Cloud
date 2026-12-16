@@ -57,7 +57,7 @@ If you need a new environment variable or IAM permission, **do not edit `templat
 - Cache TTL 3 h. The cache key includes the normalised place.
 
 ### Task 3: RAIL and PANI
-There is no official live API. Keep the commands, but reply honestly in one line, pointing to the official source (as now). Remove them from HELP. Shortcut 3 is freed (Claude will map it).
+There is no official live API. Keep the commands, but reply honestly in one line, pointing to the official source (as now). Remove them from HELP. Shortcut 3 is freed (Claude will map it). The new HELP reply (≤150 chars) should list: a price command (`KANDA LASALGAON`), a weather command (`MAUSAM NASHIK`), `ASK <question>`, and `SAFE ADD <number>` / `SOS`. Claude implements SAFE and SOS before routing, so `applets.py` never sees them.
 
 ### Task 4: Grounded "ask anything" assistant (the AWS differentiator)
 Create `src/worker/assistant.py` exposing exactly:
