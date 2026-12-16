@@ -160,3 +160,11 @@ def test_weather_invalid_probability(value):
     geo = {"results": [{"name": "Pune", "country_code": "IN", "latitude": 18, "longitude": 73}]}
     with patch("urllib.request.urlopen", side_effect=[response(geo), response(forecast(value))]):
         assert applets.get_weather("Pune")["source"] == "UNAVAILABLE"
+
+
+def test_data_entry_errors_are_ignored():
+    records = [row("Pune(Pimpri)", "Pune", price="8"), row("Agra", "Agra", "Uttar Pradesh", "4000"),
+               row("Indore", "Indore", "Madhya Pradesh", "4200"), row("Surat", "Surat", "Gujarat", "3900")]
+    with patch("urllib.request.urlopen", return_value=response({"records": records})):
+        result = applets.fetch_live_agmarknet("kanda", "LASALGAON")
+    assert result["resolution"] == "national" and result["national_min"] == "3900"

@@ -174,6 +174,15 @@ def _valid_records(payload, commodity):
     return valid
 
 
+def drop_outliers(rows):
+    """Drop data-entry errors (e.g. Rs8/qtl onion) by comparing with today's median across markets."""
+    if len(rows) < 3:
+        return rows
+    prices = sorted(Decimal(str(r["modal_price"])) for r in rows)
+    median = prices[len(prices) // 2]
+    return [r for r in rows if median / 5 <= Decimal(str(r["modal_price"])) <= median * 5]
+
+
 def fetch_live_agmarknet(commodity: str, market: str = "Lasalgaon", *, diagnose=False):
     """One nationwide daily fetch, ranked locally; one historical fetch at most.
 
@@ -191,7 +200,7 @@ def fetch_live_agmarknet(commodity: str, market: str = "Lasalgaon", *, diagnose=
     try:
         payload = _get_json(f"https://api.data.gov.in/resource/{AGMARKNET_RESOURCE_ID}",
                             {**common, "filters[commodity]": commodity})
-        today = [r for date, price, r in _valid_records(payload, commodity) if date == india_today()]
+        today = drop_outliers([r for date, price, r in _valid_records(payload, commodity) if date == india_today()])
         district = MARKETS.get(market)
         groups = [
             ("market", [r for r in today if canonical_market(r["market"]) == market]),
