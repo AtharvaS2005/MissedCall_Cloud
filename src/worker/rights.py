@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+import i18n
 from community import INDIC_DIGITS
 
 HERE = Path(__file__).parent
@@ -65,14 +66,13 @@ def words_of(text: str) -> list[str]:
 
 # ---------------- Bank fraud ----------------
 
-def fraud_reply(words: list[str], now: float) -> str:
+def fraud_reply(words: list[str], now: float, lang: str = "en") -> str:
     future = {"2027", "NEW", "NAYA", "NAVIN"} & set(words)
     if datetime.fromtimestamp(now, IST) >= NEW_RBI_RULE_FROM or future:
-        prefix = "From 1 Jan 2027: " if datetime.fromtimestamp(now, IST) < NEW_RBI_RULE_FROM else ""
-        return (f"{prefix}Fraud debit? Tell bank + call 1930 within 5 days & if not your fault: zero loss. "
-                "Loss up to Rs50k: 85% back, max Rs25,000. Src RBI")
-    return ("Fraud debit? Call 1930 + your bank NOW. Reported in 3 working days & not your fault (no OTP shared) "
-            "= zero loss. Bank credits in 10 days. Src RBI")
+        before = datetime.fromtimestamp(now, IST) < NEW_RBI_RULE_FROM
+        return i18n.say("fraud_2027", lang,
+                        prefix=lambda code: i18n.FRAUD_2027_PREFIX.get(code, "") if before else "")
+    return i18n.say("fraud_now", lang)
 
 
 # ---------------- Rural jobs wage ----------------
@@ -181,14 +181,14 @@ def fake_uni_reply(words: list[str]) -> str:
             "at ugc.gov.in before paying fees")
 
 
-def handle(table: Any, text: str, now: float | None = None) -> dict[str, Any] | None:
+def handle(table: Any, text: str, now: float | None = None, lang: str = "en") -> dict[str, Any] | None:
     now = now or time.time()
     words = words_of(text)
     if not words:
         return None
     wordset = set(words)
     if wordset & FRAUD_WORDS or ({"OTP"} & wordset and wordset & FRAUD_MONEY - {"OTP"}):
-        return {"intent": "FRAUD", "reply": fraud_reply(words, now)}
+        return {"intent": "FRAUD", "reply": fraud_reply(words, now, lang)}
     if wordset & UGC_WORDS and (wordset & UNI_WORDS or "UGC" in wordset):
         return {"intent": "FAKE_UNI", "reply": fake_uni_reply(words)}
     if wordset & WAGE_WORDS or ("RAM" in wordset and "G" in wordset):

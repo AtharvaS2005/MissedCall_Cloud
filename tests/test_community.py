@@ -139,6 +139,6 @@ def test_worker_routes_reports_menu_and_bachao(worker_env):
     replies = [m for _, m in sent]
     assert "reported by 2 people" in replies[2]
     assert "1 Bhav/MSP" in replies[3]
-    assert "No trusted contacts" in replies[4]
+    assert "Koi bharosemand number save nahi" in replies[4]  # "bachao" is Hindi, so the reply is too
     trace = [i for k, i in table.items.items() if k[0].startswith("PRIVATE_TRACE#") and i["trace_id"] == "r3"][0]
     assert trace["intent"] == "WATER_STATUS" and "DDB_REPORTS" in trace["pipeline_steps"]

@@ -26,6 +26,7 @@ from gsm_guard import sanitize_and_fit_sms
 import alerts
 import community
 import facts
+import i18n
 import rights
 import safety
 import scamcheck
@@ -132,11 +133,12 @@ def claim_dispatch(source_id: str) -> bool:
 
 
 def handle_safety(job: dict[str, Any], phone: str, command: str, source_id: str | None,
-                  via_missed_calls: bool, t0: float) -> None:
+                  via_missed_calls: bool, t0: float, lang: str = "en") -> None:
     """SAFE / SOS path: no cache, no LLM. Reply to the user and alert trusted contacts."""
     if source_id and not claim_dispatch(source_id):
         return
-    result = safety.handle(ddb, phone, command, session=job.get("session"), via_missed_calls=via_missed_calls)
+    result = safety.handle(ddb, phone, command, session=job.get("session"), via_missed_calls=via_missed_calls,
+                           lang=lang)
     send_direct(job, phone, result, source_id, t0, "DDB_SAFE",
                 raw_query="3 MISSED CALLS" if via_missed_calls else command)
 
@@ -156,7 +158,8 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
             fanout_status.append(dispatch_sms(number, str(sanitize_and_fit_sms(message)["text"]), textbee_test=True))
         except Exception:
             fanout_status.append("DISPATCH_ERROR")
-    sms_pkg = sanitize_and_fit_sms(result["reply"])
+    # A Devanagari reply must stay Devanagari (UCS-2); the GSM-7 path would strip every letter.
+    sms_pkg = sanitize_and_fit_sms(result["reply"], allow_unicode=bool(i18n.DEVANAGARI.search(result["reply"])))
     try:
         delivery_status = dispatch_sms(phone, str(sms_pkg["text"]), textbee_test=real_phone)
     except Exception:
@@ -187,6 +190,7 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
         "cost_inr": estimate_aws_cost_inr(True, 0, 0),
         "status": delivery_status,
         "sos_alerts": len(result["fanout"]),
+        **({"scam_verdict": result["verdict"]} if result.get("verdict") else {}),
         "sos_alert_status": fanout_status,
         "pipeline_steps": steps,
         "expires_at": now_epoch + 604800,
@@ -225,8 +229,10 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                 last = ddb.get_item(Key={"PK": f"PROFILE#{phone}", "SK": "LAST"}).get("Item") or {}
                 raw_text = str(last.get("command") or "HELP")
         command_upper = " ".join(raw_text.upper().split()).rstrip("?.! ")
+        # Fixed answers reply in the language the person typed in (browser picker as the hint).
+        reply_lang = i18n.detect(raw_text, job.get("lang"))
         if safety.is_safety_command(command_upper):
-            handle_safety(job, phone, command_upper, textbee_sms_id, via_missed_calls, t0)
+            handle_safety(job, phone, command_upper, textbee_sms_id, via_missed_calls, t0, reply_lang)
             continue
         menu = understand.menu_reply(raw_text)
         if menu:
@@ -234,12 +240,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                 send_direct(job, phone, {"intent": "HELP", "reply": menu}, textbee_sms_id, t0, None, raw_text)
             continue
         # A forwarded suspicious SMS is checked before anything else reads its words as a command.
-        scam = scamcheck.handle(raw_text)
+        scam = scamcheck.handle(raw_text, reply_lang)
         if scam:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, scam, textbee_sms_id, t0, "SCAM_CHECK", raw_text)
             continue
-        fact = alerts.handle(ddb, phone, raw_text) or rights.handle(ddb, raw_text) or facts.handle(ddb, raw_text)
+        fact = (alerts.handle(ddb, phone, raw_text) or rights.handle(ddb, raw_text, lang=reply_lang)
+                or facts.handle(ddb, raw_text, lang=reply_lang))
         if fact:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 step = {"AIR": "DDB_AQI", "ALERT": "DDB_ALERTS", "ALERT_SUB": "DDB_ALERTS", "PIN": "DDB_AQI"}.get(fact["intent"])
@@ -249,7 +256,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                     ddb.put_item(Item={"PK": f"PROFILE#{phone}", "SK": "LAST", "command": raw_text,
                                        "expires_at": int(time.time()) + 90 * 86400})
             continue
-        report = community.handle(ddb, phone, raw_text, session=job.get("session"))
+        report = community.handle(ddb, phone, raw_text, session=job.get("session"), lang=reply_lang)
         if report:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, report, textbee_sms_id, t0, "DDB_REPORTS", raw_text)

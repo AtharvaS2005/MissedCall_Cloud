@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+import i18n
 from community import INDIC_DIGITS, skeleton, to_latin
 
 AQI_RESOURCE_ID = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
@@ -175,13 +176,12 @@ def air_quality(table: Any, place: str, now: float | None = None) -> str:
 
 # ---------------- MSP ----------------
 
-def msp_reply(words: list[str]) -> str:
+def msp_reply(words: list[str], lang: str = "en") -> str:
     crop = next((c for c in MSP["crops"] if any(w in c["aliases"] for w in words)), None)
     if not crop:
-        return "MSP: send crop name, e.g. MSP SOYABEAN, MSP KAPUS, MSP TUR, MSP GAHU, MSP HARBHARA. Src: Govt of India"
+        return i18n.say("msp_which_crop", lang)
     prices = ", ".join(f"{label} Rs{value}" if label else f"Rs{value}" for label, value in crop["msp"])
-    return (f"MSP {crop['season']} {crop['name']}: {prices}/qtl. Govt minimum support price. "
-            f"Src {crop['source']}")
+    return i18n.say("msp", lang, season=crop["season"], name=crop["name"], prices=prices, source=crop["source"])
 
 
 # ---------------- Certificates ----------------
@@ -208,13 +208,13 @@ def is_certificate_question(words: list[str]) -> bool:
     return any(w.startswith(("दाखल", "प्रमाणपत्र")) for w in words)
 
 
-def handle(table: Any, text: str) -> dict[str, Any] | None:
+def handle(table: Any, text: str, lang: str = "en") -> dict[str, Any] | None:
     """Return {"intent", "reply"} for air quality, MSP or certificate questions; None otherwise."""
     words = words_of(text)
     if not words:
         return None
     if set(words) & MSP_WORDS:
-        return {"intent": "MSP", "reply": msp_reply(words)}
+        return {"intent": "MSP", "reply": msp_reply(words, lang)}
     if is_certificate_question(words):
         return {"intent": "CERTIFICATE", "reply": cert_reply(words)}
     if set(words) & AIR_WORDS:

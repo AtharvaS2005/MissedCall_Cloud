@@ -17,6 +17,8 @@ import re
 import time
 from typing import Any
 
+import i18n
+
 MAX_CONTACTS = 3
 SOS_MISSED_CALLS = 3
 SOS_WINDOW_SECONDS = 60
@@ -75,7 +77,7 @@ def record_missed_call(table: Any, phone: str, now: float | None = None) -> int:
 
 
 def handle(table: Any, phone: str, command: str, *, session: str | None = None,
-           via_missed_calls: bool = False) -> dict[str, Any]:
+           via_missed_calls: bool = False, lang: str = "en") -> dict[str, Any]:
     """Run a SAFE/SOS command.
 
     Returns {"intent", "reply", "fanout": [(number, message), ...]}.
@@ -88,14 +90,13 @@ def handle(table: Any, phone: str, command: str, *, session: str | None = None,
         command = "SOS"
     if command == "SOS" or command.startswith("SOS "):
         if not contacts:
-            return {"intent": "SOS", "fanout": [],
-                    "reply": "No trusted contacts saved. Text SAFE ADD <number> first. In danger? Call 112 now."}
+            return {"intent": "SOS", "fanout": [], "reply": i18n.say("sos_none", lang)}
         note = command[4:].strip()[:40]
         how = " (3 missed calls)" if via_missed_calls else ""
         sender = "A MissedCall Cloud user" if phone.endswith("0000000000") else f"+{phone[1:]}"
         alert = f"SOS{how}: {sender} may need help." + (f" Note: {note}." if note else "") + " Please call them now. If urgent dial 112."
         return {"intent": "SOS", "fanout": [(c, alert) for c in contacts],
-                "reply": f"Alert sent to {len(contacts)} trusted contact{'s' if len(contacts) > 1 else ''}. If you are in danger call 112 now."}
+                "reply": i18n.say("sos_sent", lang, n=len(contacts), plural="s" if len(contacts) > 1 else "")}
 
     parts = command.split()
     action = parts[1] if len(parts) > 1 else "HELP"
@@ -111,7 +112,7 @@ def handle(table: Any, phone: str, command: str, *, session: str | None = None,
             contacts.append(number)
             save_contacts(table, key, contacts)
         return {"intent": "SAFE", "fanout": [],
-                "reply": f"Saved {mask(number)} ({len(contacts)}/3). Text SOS or give 3 missed calls to alert them. Emergency: 112."}
+                "reply": i18n.say("safe_saved", lang, number=mask(number), k=len(contacts))}
     if action == "REMOVE" and len(parts) >= 3:
         number = normalize_indian_mobile("".join(parts[2:]))
         if number in contacts:

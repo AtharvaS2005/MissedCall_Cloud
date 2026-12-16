@@ -21,6 +21,8 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import i18n
+
 IST = timezone(timedelta(hours=5, minutes=30))
 WINDOW = {"WATER": 3 * 3600, "TRAIN": 3600}
 CORROBORATE = 2
@@ -166,28 +168,30 @@ LABEL = {("WATER", "NONE"): "no water", ("WATER", "LOW"): "low water", ("WATER",
 EXAMPLE = {"WATER": "WAGLE PANI NAHI", "TRAIN": "CENTRAL TRAIN LATE 20"}
 
 
-def summarize(reports: list[dict[str, Any]], kind: str, area: str, now: int) -> str:
+def summarize(reports: list[dict[str, Any]], kind: str, area: str, now: int, lang: str = "en") -> str:
     latest_by_person: dict[str, dict[str, Any]] = {}
     for r in sorted(reports, key=lambda r: r["ts"]):
         latest_by_person[r["who"]] = r
     people = list(latest_by_person.values())
+    hours = WINDOW[kind] // 3600
     if not people:
-        return (f"{area}: no reports in the last {WINDOW[kind] // 3600}h. Seeing a problem? Reply e.g. "
-                f"{area.upper()} {'PANI NAHI' if kind == 'WATER' else 'TRAIN LATE 20'}. Unverified, from residents.")
+        example = f"{area.upper()} {'PANI NAHI' if kind == 'WATER' else 'TRAIN LATE 20'}"
+        return i18n.say("status_none", lang, area=area, h=hours, example=example)
     status, count = Counter(p["status"] for p in people).most_common(1)[0]
     agreeing = [p for p in people if p["status"] == status]
     latest = max(p["ts"] for p in agreeing)
-    label = LABEL[(kind, status)]
+    label = lambda code: i18n.word(f"{kind}:{status}", code)  # noqa: E731
     if kind == "TRAIN" and status == "LATE":
         mins = sorted(p["minutes"] for p in agreeing if p.get("minutes"))
         if mins:
-            label = f"running ~{mins[len(mins) // 2]} min late"
-    if count >= CORROBORATE:
-        return f"{area}: {label}, reported by {count} people (latest {_clock(latest)}). Unverified, from residents."
-    return f"{area}: 1 person reported {label} at {_clock(latest)}, not yet confirmed. Same for you? Reply to confirm."
+            median = mins[len(mins) // 2]
+            label = lambda code: i18n.TEXT["late_about"][code].format(m=median)  # noqa: E731
+    key = "status_confirmed" if count >= CORROBORATE else "status_single"
+    return i18n.say(key, lang, area=area, label=label, count=count, time=_clock(latest))
 
 
-def handle(table: Any, phone: str, text: str, *, session: str | None = None, now: int | None = None) -> dict[str, Any] | None:
+def handle(table: Any, phone: str, text: str, *, session: str | None = None, now: int | None = None,
+           lang: str = "en") -> dict[str, Any] | None:
     """Record a report or answer a question. Returns {"intent", "reply"} or None if the text is not about water/trains."""
     parsed = parse(text)
     if not parsed:
@@ -195,7 +199,7 @@ def handle(table: Any, phone: str, text: str, *, session: str | None = None, now
     now = now or int(time.time())
     kind, area = parsed["kind"], parsed["area"]
     if not area:
-        return {"intent": f"{kind}_REPORT", "reply": f"Which area? Send area name with your message, e.g. {EXAMPLE[kind]}."}
+        return {"intent": f"{kind}_REPORT", "reply": i18n.say("report_which_area", lang, example=EXAMPLE[kind])}
     # Browser visitors are kept apart from real phones so the public demo never pollutes real reports.
     space = "WEB" if phone.endswith("0000000000") else "SMS"
     reporter = hashlib.sha256(f"{phone}#{session or ''}".encode()).hexdigest()[:16]
@@ -214,11 +218,11 @@ def handle(table: Any, phone: str, text: str, *, session: str | None = None, now
         table.put_item(Item={**key, "area": display, "kind": kind, "reports": reports[-50:],
                              "expires_at": now + WINDOW[kind] + 3600})
         same = sum(1 for r in reports if r["status"] == parsed["status"])
-        label = LABEL[(kind, parsed["status"])]
+        label = lambda code: i18n.word(f"{kind}:{parsed['status']}", code)  # noqa: E731
         if kind == "TRAIN" and parsed["status"] == "LATE" and parsed["minutes"]:
-            label = f"{parsed['minutes']} min late"
+            label = lambda code: i18n.TEXT["late_minutes"][code].format(m=parsed["minutes"])  # noqa: E731
         check = f"PANI {display.upper()}" if kind == "WATER" else f"TRAIN {display.upper().replace(' LINE', '')}"
         return {"intent": f"{kind}_REPORT",
-                "reply": f"Thanks. Recorded {display}: {label}. {same} report{'s' if same > 1 else ''} in last "
-                         f"{WINDOW[kind] // 3600}h. Others can text {check} to check."}
-    return {"intent": f"{kind}_STATUS", "reply": summarize(reports, kind, display, now)}
+                "reply": i18n.say("report_thanks", lang, area=display, label=label, same=same,
+                                  plural="s" if same > 1 else "", h=WINDOW[kind] // 3600, check=check)}
+    return {"intent": f"{kind}_STATUS", "reply": summarize(reports, kind, display, now, lang)}

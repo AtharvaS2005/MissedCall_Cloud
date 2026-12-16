@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import i18n
 from community import INDIC_DIGITS
 
 # First word that asks for a check. Words that already mean something else are left out:
@@ -79,20 +80,14 @@ def verdict(signs: list[str]) -> str:
     return "NO_SIGNS"
 
 
-def reply_for(signs: list[str]) -> str:
+def reply_for(signs: list[str], lang: str = "en") -> str:
     level = verdict(signs)
-    shown = " + ".join(signs[:3])
-    if level == "LIKELY_SCAM":
-        return (f"LIKELY SCAM: {shown}. Don't click, reply, pay or share OTP. Banks & govt never ask OTP. "
-                "Lost money? Call 1930")
-    if level == "CAREFUL":
-        return (f"BE CAREFUL: {shown}. Don't click links or pay. Check with your bank or office directly. "
-                "Never share OTP. Fraud? 1930")
-    return ("No common scam sign found, but that doesn't mean it is genuine. Never share OTP/PIN or pay "
-            "to claim money. Fraud? Call 1930")
+    key = {"LIKELY_SCAM": "scam_likely", "CAREFUL": "scam_careful", "NO_SIGNS": "scam_none"}[level]
+    # Devanagari SMS allow only 70 characters, so they name at most two signs.
+    return i18n.say(key, lang, signs=lambda code: i18n.labeller(signs[:2] if code.endswith("deva") else signs[:3])(code))
 
 
-def handle(text: str) -> dict[str, Any] | None:
+def handle(text: str, lang: str = "en") -> dict[str, Any] | None:
     """Return a scam-check reply, or None if this message is not a check request."""
     words = words_of(text)
     if not words:
@@ -103,10 +98,10 @@ def handle(text: str) -> dict[str, Any] | None:
     # "CHECK PANI WAGLE" and "CHECK AQI THANE" are other commands: a short check with no warning
     # sign is left for them. A forwarded message is long, so it still gets an answer.
     if explicit and (signs or len(words) >= 7):
-        return {"intent": "SCAM_CHECK", "reply": reply_for(signs), "signs": signs}
+        return {"intent": "SCAM_CHECK", "reply": reply_for(signs, lang), "signs": signs, "verdict": verdict(signs)}
     # Without a prefix, only step in when the message itself clearly looks like a scam SMS, so that
     # ordinary questions ("mere paise kat gaye", "KANDA LASALGAON") keep their own answers.
     strong = STRONG & set(signs)
     if len(signs) >= 3 or ("link" in strong and len(signs) >= 2):
-        return {"intent": "SCAM_CHECK", "reply": reply_for(signs), "signs": signs}
+        return {"intent": "SCAM_CHECK", "reply": reply_for(signs, lang), "signs": signs, "verdict": verdict(signs)}
     return None
