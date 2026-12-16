@@ -101,3 +101,25 @@ def test_every_fixed_reply_fits_one_sms():
                                   "wagle pani nahi", "SOS", "hawaman nashik"])
 def test_leaves_other_questions_alone(text):
     assert facts.handle(FakeTable(), text) is None
+
+
+def test_locality_uses_city_monitors():
+    with patch.object(facts, "fetch_aqi_rows", side_effect=fake_fetch):
+        reply = facts.handle(FakeTable(), "hava wagle")["reply"]
+    assert reply.startswith("Wagle (Thane) air 16-12 11:00: Moderate") and one_sms(reply)
+    with patch.object(facts, "fetch_aqi_rows", side_effect=fake_fetch):
+        assert facts.handle(FakeTable(), "वागळे हवा")["reply"].startswith("Wagle (Thane) air")
+
+
+def test_missed_call_repeats_air_quality(monkeypatch):
+    import json as _json
+    worker = load("worker_app_f", "src/worker/app.py")
+    table, sent = FakeTable(), []
+    monkeypatch.setattr(worker, "ddb", table)
+    monkeypatch.setattr(worker, "dispatch_sms", lambda p, m, textbee_test=False: sent.append(m) or "SENT")
+    monkeypatch.setattr(worker.facts, "fetch_aqi_rows", fake_fetch)
+    phone = "+919811111111"
+    for i, job in enumerate([{"text": "hava thane", "channel": "SMS"}, {"text": "", "channel": "MISSED_CALL", "missedcall_id": "mc1"}]):
+        job.update({"trace_id": f"t{i}", "phone": phone, "textbee_sms_id": f"s{i}"} if "missedcall_id" not in job else {"trace_id": f"t{i}", "phone": phone})
+        worker.handler({"Records": [{"body": _json.dumps(job)}]}, None)
+    assert len(sent) == 2 and sent[1].startswith("Thane air")

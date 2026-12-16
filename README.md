@@ -7,10 +7,15 @@
 > Region: AWS Asia Pacific (Mumbai), `ap-south-1`. Fully serverless and defined in AWS SAM.
 
 Send an SMS, or just give a missed call, from any phone, including a ₹1,000 keypad phone with no data pack. AWS answers with **one SMS** containing:
-- today's mandi price, from AGMARKNET on data.gov.in
-- a 3-day weather forecast, from Open-Meteo
+- where to apply for a certificate, the legal deadline, and whom to appeal to if it is late
+- live air quality for your city, with advice for the elderly and asthma patients
+- the official MSP for your crop, and today's mandi prices where markets have reported
+- a weather forecast for any town or village
+- what neighbours report about water supply and local trains
 - an answer about a government scheme or helpline, grounded in official sources
 - or an alert to the user's trusted contacts
+
+Type in Hindi, Marathi or English, in English letters or Devanagari. The point is not only "no internet": even with a smartphone, this information sits in English portals, PDFs and Acts, behind OTPs and captchas. We turn twelve clicks into one SMS.
 
 ---
 
@@ -31,15 +36,20 @@ Owning a smartphone is also not the same as having one when you need it. The fam
 
 ## 2. What it does
 
-| Send | Get back (one SMS) | Data |
+Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?` returns a numbered menu, and replying `1`–`6` explains each service with an example. Free text in all three languages and both scripts is understood; the examples are only some of the wordings that work.
+
+| Send (any wording) | Get back (one SMS) | Data |
 |---|---|---|
-| `KANDA LASALGAON`, `TOMATO PUNE` | Today's modal price with market and date. If that market hasn't reported yet, the nearest district or state market, or the median across all markets reporting today. | AGMARKNET (data.gov.in), live |
-| `MAUSAM NASHIK` | Rain chance, rainfall and temperature for the next 2 days, with a simple spraying rule | Open-Meteo, live |
-| Any question in Hinglish, Marathi or English, e.g. `pension kaise milega?` | A short answer with its official source, or "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
+| `utpanna dakhla`, `उत्पन्नाचा दाखला कसा काढायचा`, `jaat certificate kaise banaye`, `naya ration card` | Where to apply, the deadline in days under the Maharashtra Right to Public Services Act 2015, and the appeal officer if it is late. Caste and non-creamy-layer replies list the documents. | Aaple Sarkar service pages (income, domicile, caste, NCL, senior citizen, birth, ration card) |
+| `hava thane`, `ठाणे हवा कशी आहे`, `aqi delhi`, `hava wagle` | Air quality category and AQI, the main pollutant, update time, and health advice | CPCB monitors via data.gov.in, live and hourly: 37 Maharashtra cities and the rest of India. Neighbourhoods use their city's monitors. |
+| `soyabean msp`, `हमीभाव कापूस`, `gehu ka msp` | Minimum support price for 19 crops | Cabinet decisions: kharif 2026-27 (13 May 2026), rabi marketing 2027-28 (30 Sep 2026) |
+| `KANDA LASALGAON`, `कांदा भाव लासलगाव` | Today's modal price with market and date; if that market hasn't reported, the nearest district or state market, or the median across India | AGMARKNET (data.gov.in), live |
+| `MAUSAM NASHIK`, `kal nashik mein baarish hogi kya` | Rain chance, rainfall and temperature for the next 2 days, with a simple spraying rule | Open-Meteo, live |
+| Any other question, e.g. `pension kaise milega?` | A short answer with its official source, or "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
+| `wagle pani nahi aaya`, `पाणी नाही वागळे`, `central train late 20` | Records a community report. `PANI WAGLE` or `RAIL CENTRAL` returns what residents report, shown as confirmed only once 2+ different phones agree and always labelled unverified | DynamoDB; water reports expire after 3 h, train reports after 1 h |
 | `SAFE ADD 9876543210` | Saves up to 3 trusted contacts | DynamoDB |
-| `SOS` or **3 missed calls within a minute** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
-| A **missed call** | Repeats your last price or weather query (new callers get HELP) | DynamoDB |
-| `HELP` | The list of commands | |
+| `SOS`, `bachao`, `वाचवा`, or **3 missed calls within a minute** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
+| A **missed call** | Repeats your last price, weather or air-quality answer (new callers get the menu) | DynamoDB |
 
 The knowledge file (`src/worker/schemes.json`) covers 23 schemes and helplines. Each has its official URL and a `last_verified` date:
 - **Farmers:** PM-KISAN, crop insurance (PMFBY), Kisan Credit Card, Soil Health Card, Kisan Call Centre 1551
@@ -49,7 +59,14 @@ The knowledge file (`src/worker/schemes.json`) covers 23 schemes and helplines. 
 - **Health:** Ayushman Bharat PM-JAY, 108, 104, Tele-MANAS 14416
 - **Safety:** 112, 181, 14567, 1098, 1930
 
-**What it does not do:** there is no official live API for Mumbai suburban trains or ward water supply. Those commands say so and point to the official source. SOS is **not** an emergency service: every SAFE/SOS reply points to 112.
+`src/worker/msp.json` and `src/worker/certificates.json` record the official URL behind every figure.
+
+**What it does not do, and why:**
+- **Mandi coverage is thin in Maharashtra.** On 16 Dec 2026 the national API had 6,409 price records, but only 25 from 5 Maharashtra markets. Replies say when a market has not reported and fall back to the national median; MSP is always available.
+- **No fees for certificates.** The official pages do not state them and other sites disagree, so we say nothing rather than guess.
+- **No personal status checks** (PM-KISAN instalment, ration status, PNR). They need OTPs, captchas or logins, which would need an official partnership.
+- **No official live feed for trains or ward water supply.** Community reports fill the gap and are always labelled unverified.
+- SOS is **not** an emergency service: every SAFE/SOS reply points to 112.
 
 ## 3. Architecture
 
@@ -62,10 +79,11 @@ Browser handset (CloudFront + S3) ──HTTPS───────────�
                      API Gateway (HTTP API) ─► Ingest Lambda ─► SQS (+ DLQ) ─► Worker Lambda
                                                    │                             │
                                        rate limits │                             ├─► DynamoDB: cache, contacts, traces
-                                                   ▼                             ├─► data.gov.in / Open-Meteo
+                                                   ▼                             ├─► data.gov.in (AGMARKNET, CPCB) / Open-Meteo
                                                DynamoDB                          ├─► Bedrock (Nova Lite, tool use)
                                                                                  ├─► Bedrock Guardrails (grounding)
-                                                                                 └─► GSM-7 guard ─► SMS reply
+                                                                                 ├─► GSM-7 guard ─► SMS reply
+                                                                                 └─► impact counters + CloudWatch metrics
 ```
 
 | AWS service | Why |
@@ -73,17 +91,20 @@ Browser handset (CloudFront + S3) ──HTTPS───────────�
 | **API Gateway HTTP API** | One HTTPS entry for the browser, signed SMS webhooks and the missed-call webhook |
 | **Lambda (arm64, Python 3.12)** | Ingest replies in milliseconds; the worker does the slow work; telemetry is read-only |
 | **SQS + dead-letter queue** | Absorbs bursts (morning mandi hours), retries failures, isolates bad messages |
-| **DynamoDB (single table, TTL)** | Reply cache (6 h prices, 3 h weather), daily rate limits, trusted contacts, missed-call patterns, 7-day traces |
+| **DynamoDB (single table, TTL)** | Reply cache (6 h prices, 3 h weather, 30 min air quality), daily rate limits, trusted contacts, missed-call patterns, community reports, impact counters, 7-day traces |
 | **Amazon Bedrock (Nova Lite)** | Understands free-text Hinglish/Marathi and calls tools: mandi price, weather, scheme lookup. Never answers from memory. |
 | **Bedrock Guardrails** | Contextual grounding check: an answer not supported by the tool results is replaced with a helpline referral |
 | **S3 + CloudFront (OAC)** | Public browser demo with no login |
-| **CloudWatch Logs**, **AWS SAM** | Logging; the whole stack is one template |
+| **CloudWatch** | Custom metrics via the Embedded Metric Format (no extra API calls) and a dashboard created by the stack: answers, reply time, Bedrock tokens, SOS alerts, Lambda errors, dead-letter queue |
+| **AWS SAM** | The whole stack is one template |
 
 ### Engineering details
 - **One SMS, always.** A single `₹` switches an SMS from GSM-7 (160 characters) to UCS-2 (70), doubling or tripling the billed segments. `src/worker/gsm_guard.py` replaces `₹` with `Rs`, normalises quotes and dashes, counts GSM-7 extension characters as 2, and caps every reply at one segment.
 - **Abuse limits.** The browser is limited per IP and globally. Real numbers are limited per day, and SOS has its own bucket so it is never blocked. The browser can never choose which real number receives an SMS.
 - **Idempotent delivery.** Each inbound SMS or missed call is answered once, even if SQS delivers it twice.
-- **Privacy.** Public traces show masked numbers and expire after 7 days. Real-phone traces are kept separate from the public feed.
+- **Privacy.** Public traces show masked numbers and expire after 7 days. Real-phone traces are kept separate from the public feed. Impact counters store only counts, never numbers or text. Community reporters are stored as one-way hashes.
+- **Live impact.** `GET /stats` and the website's *Live impact* panel show answers today, topics, how people typed (English letters vs Devanagari), the one-SMS rate, AWS processing time and AWS cost per answer.
+- **Most answers don't need Bedrock.** Menu, certificates, air quality, MSP, prices, weather, reports and SOS are answered deterministically, so they keep working if the model is unavailable.
 
 ## 4. Cost
 
@@ -92,7 +113,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (227)
+# tests (317)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 
@@ -117,11 +138,15 @@ deploy.sh              build + deploy + frontend upload + cache invalidation
 src/ingest/app.py      webhooks, signatures, rate limits, SQS enqueue
 src/worker/app.py      routing, cache, SAFE/SOS, missed calls, dispatch, traces
 src/worker/applets.py  AGMARKNET and Open-Meteo clients, command parsing
+src/worker/understand.py menu; Hindi/Marathi/English and Devanagari input
+src/worker/facts.py    air quality (CPCB), MSP, certificates (+ msp.json, certificates.json)
+src/worker/community.py water and train community reports
+src/worker/stats.py    impact counters and CloudWatch metrics
 src/worker/assistant.py Bedrock tool use + Guardrails grounding
 src/worker/schemes.json verified scheme and helpline facts
 src/worker/safety.py   trusted contacts and SOS
 src/worker/gsm_guard.py one-segment SMS guard
-src/telemetry/app.py   /traces and /health
+src/telemetry/app.py   /traces, /stats and /health
 frontend/              React browser handset + live AWS pipeline view
 tests/                 unit tests
 ```

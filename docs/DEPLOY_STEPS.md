@@ -46,12 +46,18 @@ bash deploy.sh                     # prints "API Endpoint: https://....amazonaws
 python scripts/smoke_test.py https://<dev-api-endpoint>
 ```
 
-**What a pass looks like:**
-- `KANDA LASALGAON` gives a dated AGMARKNET price, and `MAUSAM NASHIK` gives a forecast.
-- Free-text questions (`Pension kaise milega?`, `kal Nashik mein baarish hogi kya`, the Marathi one) show **`tok=` above 0** and `BEDROCK` in the steps. That proves Bedrock answers in your account.
+**What a pass looks like** (on Windows, run `set PYTHONIOENCODING=utf-8` first so Devanagari prints):
+- `HELP` gives the numbered menu, and `3` explains certificates.
+- `उत्पन्नाचा दाखला कसा काढायचा` gives the income certificate deadline (15 days) and appeal officer.
+- `hava thane` gives a live AQI with today's time. `वागळे हवा` gives the same for "Wagle (Thane)".
+- `soyabean msp` gives Rs5708/qtl.
+- `कांदा भाव लासलगाव` gives a dated AGMARKNET price or the national median, and the weather question gives a forecast.
+- The scheme questions (`Pension kaise milega?`, `PM Kisan ka paisa kitna milta hai`, the Marathi Ayushman one) show **`tok=` above 0** and `BEDROCK` in the steps. That proves Bedrock answers in your account. Prices, weather, air, MSP and certificates are answered without Bedrock, so `tok=0` is correct for them.
 - Answers that went through the grounding check also show `GUARDRAIL`.
+- The water report then `PANI WAGLE` shows "1 person reported…". Run the script a second time and it says "reported by 2 people".
 - `SAFE ADD` and `SOS` work.
 - **Every line says `1seg`.**
+- The deploy output includes `ImpactDashboardURL`. Open it in the AWS console to see the CloudWatch graphs.
 
 If Bedrock answers but Guardrails blocks good answers, set `ENABLE_GUARDRAIL=false` and run `bash deploy.sh` again.
 

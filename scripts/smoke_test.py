@@ -4,10 +4,11 @@ import json, sys, time, urllib.request, uuid
 API = sys.argv[1].rstrip("/")
 session = uuid.uuid4().hex[:10]
 QUERIES = sys.argv[2:] or [
-    "HELP", "KANDA LASALGAON", "TOMATO PUNE", "MAUSAM NASHIK",
-    "Pension kaise milega?", "PM Kisan ka paisa kitna milta hai", "mala ration card kasa milel",
-    "आयुष्मान कार्ड कसे काढायचे?", "kal Nashik mein baarish hogi kya", "aaj Lasalgaon kanda bhav kay aahe",
-    "who won the cricket match yesterday", "SAFE ADD 9876543210", "SOS near bus stand", "RAIL CENTRAL",
+    "HELP", "3", "उत्पन्नाचा दाखला कसा काढायचा", "jaat certificate kaise banaye", "naya ration card",
+    "hava thane", "वागळे हवा", "soyabean msp", "हमीभाव कापूस", "कांदा भाव लासलगाव", "kal nashik mein baarish hogi kya",
+    "Pension kaise milega?", "PM Kisan ka paisa kitna milta hai", "आयुष्मान कार्ड कसे काढायचे?",
+    "who won the cricket match yesterday", "wagle pani nahi aaya", "PANI WAGLE", "central train late 20",
+    "SAFE ADD 9876543210", "SOS near bus stand",
 ]
 
 def post(text, channel="EMULATOR"):

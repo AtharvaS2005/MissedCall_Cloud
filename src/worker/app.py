@@ -234,6 +234,10 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         if fact:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, fact, textbee_sms_id, t0, "DDB_AQI" if fact["intent"] == "AIR" else None, raw_text)
+                if textbee_sms_id and fact["intent"] == "AIR" and not via_missed_calls:
+                    # A later missed call refreshes this city's air quality, like prices and weather.
+                    ddb.put_item(Item={"PK": f"PROFILE#{phone}", "SK": "LAST", "command": raw_text,
+                                       "expires_at": int(time.time()) + 90 * 86400})
             continue
         report = community.handle(ddb, phone, raw_text, session=job.get("session"))
         if report:

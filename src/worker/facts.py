@@ -53,6 +53,18 @@ ADVICE = {
     "Severe": "Stay indoors. Elderly/asthma: seek care if breathless.",
 }
 IST = timezone(timedelta(hours=5, minutes=30))
+# Neighbourhoods without their own monitor use their city's monitors.
+LOCALITIES = {
+    "Thane": "WAGLE VAGALE VAGLE KOPARI KOPRI NAUPADA GHODBUNDER MAJIWADA KALWA MUMBRA DIVA MANPADA KOLSHET VARTAK LOKMANYA",
+    "Mumbai": "ANDHERI BANDRA DADAR KURLA BORIVALI MALAD GOREGAON CHEMBUR GHATKOPAR POWAI COLABA SION MULUND "
+              "BHANDUP VIKHROLI KANDIVALI DAHISAR SANTACRUZ VILE WORLI PAREL BYCULLA MAHIM JOGESHWARI DHARAVI",
+    "Navi Mumbai": "VASHI NERUL AIROLI GHANSOLI KHARGHAR SANPADA KOPARKHAIRANE SEAWOODS TURBHE",
+    "Pune": "HADAPSAR KOTHRUD SHIVAJINAGAR KATRAJ SWARGATE AUNDH BANER WARJE YERWADA KHARADI VIMAN",
+    "Pimpri-Chinchwad": "PIMPRI CHINCHWAD WAKAD HINJEWADI AKURDI NIGDI BHOSARI",
+}
+SPELLING = {"VAGALE": "Wagle", "VAGLE": "Wagle", "KOPARI": "Kopri"}  # how Devanagari input reads back
+# Exact names only: loose matching would send Wagholi (Pune) to Wagle (Thane).
+LOCALITY_CITY = {w: city for city, ws in LOCALITIES.items() for w in ws.split()}
 
 
 def words_of(text: str) -> list[str]:
@@ -135,14 +147,19 @@ def air_quality(table: Any, place: str, now: float | None = None) -> str:
             return str(cached["reply"])
     except Exception:
         pass
+    near = next((LOCALITY_CITY[w] for w in to_latin(place).upper().split() if w in LOCALITY_CITY), None)
+    asked = to_latin(place).title()
     try:
-        rows = find_city_rows(table, place, now)
+        rows = find_city_rows(table, near or place, now)
     except Exception:
         return "Air quality data is slow to respond right now. Please try again in a few minutes. Src CPCB"
     if not rows:
         return (f"No govt air monitor found for {to_latin(place).title()}. Try a nearby city, e.g. HAVA THANE, "
                 "HAVA NASHIK, HAVA PUNE. Src CPCB")
     city = rows[0]["city"]
+    if near and skeleton(near) != skeleton(asked):
+        first = asked.split()[0]
+        city = f"{SPELLING.get(first.upper(), first)} ({near})"
     info = city_aqi(rows)
     if not info:
         return f"{city}: air data not available right now. Try again in an hour. Src CPCB"
