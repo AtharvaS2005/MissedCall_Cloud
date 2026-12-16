@@ -1,0 +1,375 @@
+[
+  {
+    "id": "PM_KISAN",
+    "names": [
+      "PM Kisan",
+      "PM-KISAN",
+      "प्रधानमंत्री किसान",
+      "पीएम किसान"
+    ],
+    "audience": "Eligible landholding farmer families, subject to exclusions",
+    "summary_en": "PM-KISAN: Eligible farmers receive Rs6000/year in three instalments.",
+    "how_to_apply_en": "Use PM-KISAN registration; CSCs support biometric e-KYC.",
+    "helpline": "",
+    "official_url": "https://pmkisan.gov.in/",
+    "last_verified": "2026-12-16",
+    "verification_urls": [
+      "https://www.agriwelfare.gov.in/Documents/AR_Eng_2024_25.pdf",
+      "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251120700401.pdf"
+    ]
+  },
+  {
+    "id": "PMFBY",
+    "names": [
+      "PMFBY",
+      "fasal bima",
+      "pik vima",
+      "crop insurance",
+      "फसल बीमा",
+      "पीक विमा"
+    ],
+    "audience": "Farmers growing notified crops in notified areas",
+    "summary_en": "PMFBY: Crop insurance for notified crops and areas. Report crop loss or ask for help: 14447.",
+    "how_to_apply_en": "Use Farmer Corner on the PMFBY portal.",
+    "helpline": "14447",
+    "official_url": "https://www.pmfby.gov.in/policy",
+    "last_verified": "2026-12-16",
+    "verification_urls": [
+      "https://www.pmfby.gov.in/policy",
+      "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2294455&lang=1&reg=1"
+    ]
+  },
+  {
+    "id": "KISAN_CREDIT_CARD",
+    "names": [
+      "Kisan Credit Card",
+      "kisan loan",
+      "किसान क्रेडिट कार्ड",
+      "शेती कर्ज"
+    ],
+    "audience": "Eligible farmers",
+    "summary_en": "Kisan Credit Card: Bank credit for eligible farmers. Ask your bank about eligibility.",
+    "how_to_apply_en": "Contact a bank issuing Kisan Credit Cards.",
+    "helpline": "",
+    "official_url": "https://financialservices.gov.in/sites/default/files/2026-05/DFS-ANNUAL-REPORT-ENGLISH-2025-26.pdf",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "KISAN_CALL_CENTRE",
+    "names": [
+      "Kisan Call Centre",
+      "Kisan Call Center",
+      "1551",
+      "किसान कॉल सेंटर"
+    ],
+    "audience": "Farmers",
+    "summary_en": "Kisan Call Centre: Farming advice in local languages. Call 1551 or 1800-180-1551 (free).",
+    "how_to_apply_en": "Call 1551 or 1800-180-1551.",
+    "helpline": "1551 / 1800-180-1551",
+    "official_url": "https://dackkms.gov.in/Account/contactus.aspx",
+    "last_verified": "2026-12-16",
+    "verification_urls": [
+      "https://dackkms.gov.in/Account/contactus.aspx",
+      "https://www.dackkms.gov.in/Account/aboutus.aspx"
+    ]
+  },
+  {
+    "id": "SOIL_HEALTH_CARD",
+    "names": [
+      "Soil Health Card",
+      "soil test",
+      "mati parikshan",
+      "मृदा स्वास्थ्य कार्ड",
+      "माती परीक्षण"
+    ],
+    "audience": "Farmers",
+    "summary_en": "Soil Health Card: Soil nutrient status and fertiliser recommendations based on soil testing.",
+    "how_to_apply_en": "See the Soil Health Card portal at soilhealth.dac.gov.in.",
+    "helpline": "",
+    "official_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2104403&lang=2&reg=48",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "NSP",
+    "names": [
+      "NSP",
+      "National Scholarship Portal",
+      "scholarship",
+      "छात्रवृत्ति",
+      "शिष्यवृत्ती"
+    ],
+    "audience": "Students; eligibility depends on scholarship",
+    "summary_en": "NSP: Scholarships depend on scheme eligibility. Register for OTR at scholarships.gov.in or get help at a CSC.",
+    "how_to_apply_en": "Generate One Time Registration (OTR), then apply for an eligible scholarship.",
+    "helpline": "",
+    "official_url": "https://scholarships.gov.in/",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "MAHADBT",
+    "names": [
+      "MahaDBT",
+      "maha dbt",
+      "महाडीबीटी"
+    ],
+    "audience": "Maharashtra students; eligibility depends on scheme",
+    "summary_en": "MahaDBT: Maharashtra scholarships; benefits and eligibility depend on the selected scheme.",
+    "how_to_apply_en": "Use the official MahaDBT portal to find eligible schemes and apply.",
+    "helpline": "",
+    "official_url": "https://www.mahadbt.maharashtra.gov.in/Home/Index",
+    "last_verified": "2026-12-16",
+    "verification_urls": [
+      "https://www.mahadbt.maharashtra.gov.in/Home/Index",
+      "https://mahadbt.maharashtra.gov.in/FindEligibleSchemes/FindEligibleSchemes"
+    ]
+  },
+  {
+    "id": "NSAP_OLD_AGE",
+    "names": [
+      "old age pension",
+      "vruddha pension",
+      "वृद्धावस्था पेंशन",
+      "वृद्ध पेन्शन"
+    ],
+    "audience": "Eligible elderly people",
+    "summary_en": "NSAP includes old-age pension. Ask the state social welfare department about eligibility and applications.",
+    "how_to_apply_en": "Contact the department implementing NSAP in your state.",
+    "helpline": "",
+    "official_url": "https://www.nsapdemo.nic.in/circular.do?method=faq",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "NSAP_WIDOW",
+    "names": [
+      "widow pension",
+      "vidhwa pension",
+      "विधवा पेंशन",
+      "विधवा पेन्शन"
+    ],
+    "audience": "Eligible widows",
+    "summary_en": "NSAP includes widow pension. Ask the state social welfare department about eligibility and applications.",
+    "how_to_apply_en": "Contact the department implementing NSAP in your state.",
+    "helpline": "",
+    "official_url": "https://www.nsapdemo.nic.in/circular.do?method=faq",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "NSAP_DISABILITY",
+    "names": [
+      "disability pension",
+      "divyang pension",
+      "दिव्यांग पेंशन",
+      "अपंग पेन्शन"
+    ],
+    "audience": "Eligible people with disabilities",
+    "summary_en": "NSAP includes disability pension. Ask the state social welfare department about eligibility and applications.",
+    "how_to_apply_en": "Contact the department implementing NSAP in your state.",
+    "helpline": "",
+    "official_url": "https://www.nsapdemo.nic.in/circular.do?method=faq",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "SANJAY_GANDHI_NIRADHAR",
+    "names": [
+      "Sanjay Gandhi Niradhar",
+      "niradhar",
+      "संजय गांधी निराधार",
+      "निराधार"
+    ],
+    "audience": "Eligible vulnerable Maharashtra residents",
+    "summary_en": "Sanjay Gandhi Niradhar: Financial support for eligible vulnerable residents. Ask the Tehsil or Talathi office.",
+    "how_to_apply_en": "Ask the Tehsil, Collector or Talathi office for eligibility and application requirements.",
+    "helpline": "",
+    "official_url": "https://amravati.gov.in/en/scheme/sanjay-gandhi-niradhar-yojana/",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "SHRAVANBAL",
+    "names": [
+      "Shravanbal",
+      "Shravan Bal",
+      "श्रावणबाळ",
+      "श्रवण बाल"
+    ],
+    "audience": "Eligible elderly Maharashtra residents",
+    "summary_en": "Shravanbal: State pension for eligible elderly residents. Apply through the Collector, Tehsil or Talathi office.",
+    "how_to_apply_en": "Apply at the Collector, Tehsildar or Talathi office.",
+    "helpline": "",
+    "official_url": "https://sjsa.maharashtra.gov.in/en/scheme/shravan-bal-rajya-nivruttivetan-yojana/",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "NFSA",
+    "names": [
+      "NFSA",
+      "ration card",
+      "rashan",
+      "रेशन कार्ड",
+      "राशन कार्ड"
+    ],
+    "audience": "Eligible AAY and priority households",
+    "summary_en": "NFSA: Priority households get 5kg/person/month; AAY households get 35kg/family/month. State rules decide eligibility.",
+    "how_to_apply_en": "Contact the state food department for ration-card eligibility and issue.",
+    "helpline": "",
+    "official_url": "https://nfsa.gov.in/portal/NFSA-Act",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "ONORC",
+    "names": [
+      "ONORC",
+      "One Nation One Ration Card",
+      "ek desh ek ration",
+      "एक देश एक राशन",
+      "एक देश एक रेशन"
+    ],
+    "audience": "NFSA ration-card holders",
+    "summary_en": "ONORC: Use your existing NFSA ration card at an ePoS ration shop in another state after Aadhaar authentication.",
+    "how_to_apply_en": "Use the existing ration card or Aadhaar number at an ePoS fair price shop; no new card is needed.",
+    "helpline": "",
+    "official_url": "https://dfpd.gov.in/faqs/en",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "PM_JAY",
+    "names": [
+      "PM-JAY",
+      "PMJAY",
+      "Ayushman Bharat",
+      "आयुष्मान भारत",
+      "आयुष्मान"
+    ],
+    "audience": "Eligible beneficiary families",
+    "summary_en": "PM-JAY: Eligible families have hospital cover up to Rs5 lakh/year at empanelled hospitals. Check eligibility first.",
+    "how_to_apply_en": "Check eligibility through the official PM-JAY website.",
+    "helpline": "",
+    "official_url": "https://nha.gov.in/img/resources/Adhikar-Patra.pdf",
+    "last_verified": "2026-12-16",
+    "verification_urls": [
+      "https://nha.gov.in/img/resources/Adhikar-Patra.pdf",
+      "https://transformingindia.mygov.in/scheme/pradhan-mantri-jan-arogya-yojana/"
+    ]
+  },
+  {
+    "id": "AMBULANCE_MH",
+    "names": [
+      "ambulance",
+      "108",
+      "रुग्णवाहिका",
+      "एम्बुलेंस"
+    ],
+    "audience": "People seeking health support in Maharashtra",
+    "summary_en": "Maharashtra emergency medical services: call 108.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "108",
+    "official_url": "https://nhm.maharashtra.gov.in/page/149/",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "HEALTH_104_MH",
+    "names": [
+      "104",
+      "health helpline",
+      "आरोग्य सल्ला",
+      "स्वास्थ्य सलाह"
+    ],
+    "audience": "People seeking health support in Maharashtra",
+    "summary_en": "Maharashtra health advice, blood availability and grievance helpline: 104.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "104",
+    "official_url": "https://nhm.maharashtra.gov.in/page/149/",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "TELE_MANAS",
+    "names": [
+      "Tele-MANAS",
+      "Tele Manas",
+      "14416",
+      "मानसिक आरोग्य",
+      "मानसिक स्वास्थ्य"
+    ],
+    "audience": "People seeking health support in Maharashtra",
+    "summary_en": "Mental health support: Tele-MANAS 14416.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "14416",
+    "official_url": "https://nhm.maharashtra.gov.in/page/149/",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "EMERGENCY_112",
+    "names": [
+      "112",
+      "emergency",
+      "आपत्कालीन",
+      "आपातकाल"
+    ],
+    "audience": "People needing emergency help",
+    "summary_en": "Emergency police, fire or medical help: call 112.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "112",
+    "official_url": "https://www.india.gov.in/directory/helpline",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "WOMEN_181",
+    "names": [
+      "181",
+      "women helpline",
+      "mahila helpline",
+      "महिला हेल्पलाइन"
+    ],
+    "audience": "Women seeking support",
+    "summary_en": "Women helpline: call 181 for support.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "181",
+    "official_url": "https://www.india.gov.in/directory/helpline",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "ELDERLINE",
+    "names": [
+      "14567",
+      "Elderline",
+      "senior citizen helpline",
+      "ज्येष्ठ नागरिक",
+      "वरिष्ठ नागरिक"
+    ],
+    "audience": "Older people",
+    "summary_en": "Senior citizens helpline: call Elderline 14567.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "14567",
+    "official_url": "https://www.india.gov.in/directory/helpline",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "CHILD_1098",
+    "names": [
+      "1098",
+      "child helpline",
+      "बाल हेल्पलाइन"
+    ],
+    "audience": "Children needing support",
+    "summary_en": "Child helpline: call 1098.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "1098",
+    "official_url": "https://www.india.gov.in/directory/helpline",
+    "last_verified": "2026-12-16"
+  },
+  {
+    "id": "CYBER_1930",
+    "names": [
+      "1930",
+      "cyber fraud",
+      "online fraud",
+      "सायबर फसवणूक",
+      "साइबर धोखाधड़ी"
+    ],
+    "audience": "People reporting cybercrime",
+    "summary_en": "Cybercrime helpline: call 1930. Report cyber fraud at cybercrime.gov.in.",
+    "how_to_apply_en": "Call the helpline.",
+    "helpline": "1930",
+    "official_url": "https://www.india.gov.in/directory/helpline",
+    "last_verified": "2026-12-16"
+  }
+]

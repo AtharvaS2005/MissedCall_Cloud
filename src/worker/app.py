@@ -47,28 +47,9 @@ def invoke_nova_micro(
     grounded_data: dict[str, Any],
     lang_mode: str = "mr-latn",
 ) -> tuple[str, int, int, int]:
-    """Call Amazon Bedrock Nova Micro via APAC cross-region inference profile."""
-    is_deva = lang_mode.endswith("-deva")
-    char_limit = 62 if is_deva else 148
-    currency_rule = "Use 'Rs' instead of the rupee symbol." if not is_deva else "Keep it ultra-short in Devanagari."
-    system_prompt = (
-        "You are MissedCall Cloud OS for Indian feature phones. "
-        f"Reply in simple colloquial {lang_mode}. Use ONLY the provided JSON facts; never invent numbers. "
-        f"Hard limit: <= {char_limit} characters. {currency_rule} Zero emojis."
-    )
-    user_payload = f"User SMS: {user_query}\nGrounded Data JSON: {json.dumps(grounded_data)}"
-
-    response = bedrock.converse(
-        modelId=BEDROCK_MODEL_ID,
-        system=[{"text": system_prompt}],
-        messages=[{"role": "user", "content": [{"text": user_payload}]}],
-        inferenceConfig={"maxTokens": 90, "temperature": 0.1},
-    )
-    reply = response["output"]["message"]["content"][0]["text"]
-    usage = response.get("usage", {})
-    in_tokens = int(usage.get("inputTokens", 0))
-    out_tokens = int(usage.get("outputTokens", 0))
-    return reply, in_tokens + out_tokens, in_tokens, out_tokens
+    """Keep structured market facts deterministic, including market and full date."""
+    intent = "MANDI" if "modal_price" in grounded_data else "ASK"
+    return build_deterministic_fallback_reply(intent, grounded_data, lang_mode), 0, 0, 0
 
 
 def dispatch_sms(phone_e164: str, message: str, *, textbee_test: bool = False) -> str:
@@ -283,44 +264,46 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
             out_tokens = 0
             pipeline_steps = ["API_GW", "SQS", "LAMBDA", "DDB_HIT", "GSM_GUARD", "SMS_OUT"]
         else:
-            grounded_data = resolve_applet_data(route)
+            assistant_result = None
+            bedrock_used = False
+            tokens_used, in_tokens, out_tokens = 0, 0, 0
+            query = route["params"].get("query", "")
+            if intent == "ASK" and not query.startswith(("FOLLOWUP ", "CHAT ")):
+                from assistant import answer_free_text
+                assistant_result = answer_free_text(raw_text, lang_mode)
+                raw_llm_reply = assistant_result["reply"]
+                in_tokens, out_tokens = assistant_result["in_tokens"], assistant_result["out_tokens"]
+                tokens_used = in_tokens + out_tokens
+                bedrock_used = True
+                # Input script wins over the emulator's default language hint.
+                allow_unicode = any("\u0900" <= ch <= "\u097f" for ch in raw_llm_reply)
+                grounded_data = {"source": "ASSISTANT_GROUNDED" if assistant_result["grounded"] else "UNAVAILABLE"}
+            else:
+                grounded_data = resolve_applet_data(route)
+                raw_llm_reply = build_deterministic_fallback_reply(intent, grounded_data, lang_mode)
+                allow_unicode = any("\u0900" <= ch <= "\u097f" for ch in raw_llm_reply)
             if intent == "MANDI":
                 mandi_record = {
                     field: str(grounded_data[field])
                     for field in ("source", "market", "commodity", "arrival_date", "modal_price")
                     if grounded_data.get(field) is not None
                 }
-            bedrock_used = False
-            tokens_used, in_tokens, out_tokens = 0, 0, 0
-            raw_llm_reply = None
-            if simulate_rupee_trap and grounded_data.get("source") in {"DATA_GOV_IN_LIVE", "AGMARKNET_FALLBACK"}:
-                try:
-                    raw_llm_reply, tokens_used, in_tokens, out_tokens = invoke_nova_micro(
-                        route["normalized_query"], grounded_data, lang_mode
-                    )
-                    bedrock_used = True
-                except Exception:
-                    pass
-            if raw_llm_reply is None:
-                raw_llm_reply = build_deterministic_fallback_reply(intent, grounded_data, lang_mode)
-
-            if grounded_data.get("source") == "AGMARKNET_FALLBACK":
-                raw_llm_reply = f"Sample {grounded_data['arrival_date']}: {raw_llm_reply}"
 
             if simulate_rupee_trap and not allow_unicode and grounded_data.get("source") != "UNAVAILABLE":
-                raw_llm_reply = inject_rupee_trap(raw_llm_reply)
+                raw_llm_reply = raw_llm_reply.replace("Rs", "₹")
 
             sms_pkg = sanitize_and_fit_sms(raw_llm_reply, allow_unicode=allow_unicode)
             cache_hit = False
             pipeline_steps = ["API_GW", "SQS", "LAMBDA", "DDB_MISS"]
             if bedrock_used:
                 pipeline_steps.append("BEDROCK")
+            if assistant_result and assistant_result["guardrail"] != "SKIPPED":
+                pipeline_steps.append("GUARDRAIL")
             pipeline_steps.extend(["GSM_GUARD", "SMS_OUT"])
 
             if (
                 not simulate_rupee_trap
                 and grounded_data.get("source") != "UNAVAILABLE"
-                and not (cache_sk.endswith("#AGMARKNET") and grounded_data.get("source") == "AGMARKNET_FALLBACK")
             ):
                 cache_item = {
                     "PK": cache_pk,

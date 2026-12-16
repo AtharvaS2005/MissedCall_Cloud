@@ -1,0 +1,166 @@
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "worker"))
+import assistant
+from gsm_guard import sanitize_and_fit_sms
+
+
+def message(content, stop="end_turn"):
+    return {"output": {"message": {"role": "assistant", "content": content}},
+            "stopReason": stop, "usage": {"inputTokens": 20, "outputTokens": 10}}
+
+
+def call(name="lookup_scheme", args=None, id="tool-1"):
+    return {"toolUse": {"toolUseId": id, "name": name, "input": args or {"scheme_id": "PM_KISAN"}}}
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    monkeypatch.delenv("GUARDRAIL_ID", raising=False)
+    monkeypatch.delenv("GUARDRAIL_VERSION", raising=False)
+
+
+def validate(result):
+    assert set(result) == {"reply", "grounded", "sources", "tools_used", "in_tokens", "out_tokens", "guardrail"}
+    assert len(result["reply"]) <= 140
+    assert "₹" not in result["reply"]
+    deva = any("\u0900" <= c <= "\u097f" for c in result["reply"])
+    sms = sanitize_and_fit_sms(result["reply"], allow_unicode=deva)
+    assert sms["segments"] == 1
+    assert sms["units"] <= (70 if deva else 160)
+
+
+@pytest.mark.parametrize("action,grounded", [("NONE", True), ("GUARDRAIL_INTERVENED", False)])
+def test_tool_conversation_and_guardrail(monkeypatch, action, grounded):
+    monkeypatch.setenv("GUARDRAIL_ID", "guard-id")
+    monkeypatch.setenv("GUARDRAIL_VERSION", "1")
+    monkeypatch.setenv("ASSISTANT_MODEL_ID", "test-model")
+    client = MagicMock()
+    client.converse.side_effect = [message([call()], "tool_use"), message([{"text": "PM-KISAN: Rs6000/year for eligible farmers. Src pmkisan.gov.in"}])]
+    client.apply_guardrail.return_value = {"action": action, "assessments": [
+        {"contextualGroundingPolicy": {"filters": [{"type": "GROUNDING", "action": "NONE"}]}}]}
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("PM Kisan benefits?", "en")
+    validate(result)
+    assert result["grounded"] is grounded
+    assert result["guardrail"] == ("PASSED" if grounded else "BLOCKED")
+    assert result["in_tokens"] == 40 and result["out_tokens"] == 20
+    assert result["tools_used"] == ["lookup_scheme"]
+    assert client.converse.call_args.kwargs["modelId"] == "test-model"
+    content = client.apply_guardrail.call_args.kwargs["content"]
+    assert [c["text"]["qualifiers"] for c in content] == [["grounding_source"], ["query"], ["guard_content"]]
+    assert "6000" in content[0]["text"]["text"]
+    assert "PM Kisan benefits?" == content[1]["text"]["text"]
+
+
+@pytest.mark.parametrize("lang,text", [("en", "PM Kisan"), ("hi-latn", "PM Kisan kaise milega"),
+    ("mr-latn", "PM Kisan mahiti"), ("hi-deva", "पीएम किसान"), ("mr-deva", "पीएम किसान काय आहे")])
+def test_bedrock_failure_deterministic(lang, text):
+    with patch("assistant.boto3.client", side_effect=RuntimeError("offline")):
+        result = assistant.answer_free_text(text, lang)
+    validate(result)
+    assert result["grounded"] and result["sources"] == ["https://pmkisan.gov.in/"]
+    assert result["tools_used"] == ["lookup_scheme"]
+
+
+def test_unknown_and_ambiguous_keyword_not_grounded():
+    with patch("assistant.boto3.client", side_effect=RuntimeError("offline")):
+        for text in ("Who will win?", "fooPM Kisanbar"):
+            result = assistant.answer_free_text(text, "en")
+            validate(result)
+            assert not result["grounded"]
+
+
+@pytest.mark.parametrize("guard_error", [False, True])
+def test_guardrail_failure_no_bypass(monkeypatch, guard_error):
+    monkeypatch.setenv("GUARDRAIL_ID", "guard")
+    client = MagicMock()
+    client.converse.side_effect = RuntimeError("model offline")
+    client.apply_guardrail.side_effect = RuntimeError("guard offline") if guard_error else None
+    client.apply_guardrail.return_value = {"action": "GUARDRAIL_INTERVENED"}
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("PM Kisan", "en")
+    assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+    validate(result)
+
+
+def test_guardrail_without_grounding_policy_fails_closed(monkeypatch):
+    monkeypatch.setenv("GUARDRAIL_ID", "guard")
+    client = MagicMock()
+    client.converse.side_effect = RuntimeError("offline")
+    client.apply_guardrail.return_value = {"action": "NONE"}
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("PM Kisan", "en")
+    assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+
+
+@pytest.mark.parametrize("content", [[{"text": "Invented Rs9999 benefit"}], [call(args={"scheme_id": "unknown"})],
+                                      [call(name="run_shell", args={"command": "bad"})]])
+def test_no_successful_tool_cannot_answer(content):
+    client = MagicMock()
+    client.converse.side_effect = [message(content), message([{"text": "Invented Rs9999 benefit"}])]
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("question", "en")
+    assert not result["grounded"] and "9999" not in result["reply"]
+    validate(result)
+
+
+def test_live_tool_budget_and_result_protocol():
+    client = MagicMock()
+    client.converse.side_effect = [message([call("get_weather", {"place": "Pune"}),
+        call("get_mandi_price", {"commodity": "Onion", "market": "Pune"}, "tool-2")], "tool_use"),
+        message([{"text": "Pune: rain 70%. Src Open-Meteo"}])]
+    with patch("assistant.boto3.client", return_value=client), patch("assistant.get_weather", return_value={"source": "Open-Meteo", "reply": "rain 70%"}) as weather, patch("assistant.fetch_live_agmarknet") as mandi:
+        result = assistant.answer_free_text("rain in Pune", "en")
+    weather.assert_called_once_with(place="Pune")
+    mandi.assert_not_called()
+    assert result["grounded"]
+    outputs = client.converse.call_args.kwargs["messages"][-1]["content"]
+    assert [r["toolResult"]["status"] for r in outputs] == ["success", "error"]
+    validate(result)
+
+
+def test_mandi_tool_and_repeated_tool_loop():
+    client = MagicMock()
+    client.converse.side_effect = [message([call("get_mandi_price", {"commodity": "Onion", "market": "Pune"})]), message([call()])]
+    with patch("assistant.boto3.client", return_value=client), patch("assistant.fetch_live_agmarknet", return_value={"source": "DATA_GOV_IN_LIVE", "modal_price": "1000"}) as mandi:
+        result = assistant.answer_free_text("price", "en")
+    mandi.assert_called_once_with(commodity="Onion", market="Pune")
+    assert client.converse.call_count == 2 and not result["grounded"]
+
+
+def test_scheme_metadata():
+    schemes = assistant._schemes()
+    assert len({e["id"] for e in schemes}) == len(schemes)
+    for entry in schemes:
+        assert entry["last_verified"] == "2026-12-16"
+        assert ".gov.in/" in entry["official_url"] or ".nic.in/" in entry["official_url"]
+        assert len(entry["summary_en"]) <= 140
+        validate({"reply": entry["summary_en"], "grounded": True, "sources": [entry["official_url"]],
+                  "tools_used": [], "in_tokens": 0, "out_tokens": 0, "guardrail": "SKIPPED"})
+
+
+def test_worker_integration_tokens_cache_and_guard(monkeypatch):
+    monkeypatch.setenv("DDB_TABLE_NAME", "test")
+    table = MagicMock()
+    table.get_item.return_value = {}
+    resource = MagicMock()
+    resource.Table.return_value = table
+    with patch("boto3.resource", return_value=resource), patch("boto3.client"):
+        spec = importlib.util.spec_from_file_location("test_worker_app", Path(__file__).resolve().parents[1] / "src/worker/app.py")
+        worker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(worker)
+    answer = {"reply": "PM-KISAN: Rs6000/year for eligible farmers.", "grounded": True,
+              "in_tokens": 25, "out_tokens": 10, "guardrail": "PASSED", "sources": [], "tools_used": []}
+    with patch("assistant.answer_free_text", return_value=answer), patch.object(worker, "dispatch_sms", return_value="EMULATOR_ONLY"):
+        worker.handler({"Records": [{"body": json.dumps({"phone": "+910000000000", "text": "PM Kisan", "lang": "en"})}]}, None)
+    trace = table.put_item.call_args.kwargs["Item"]
+    assert trace["tokens"] == 35 and trace["segments"] == 1
+    assert trace["pipeline_steps"][-4:] == ["BEDROCK", "GUARDRAIL", "GSM_GUARD", "SMS_OUT"]
+    assert table.put_item.call_args_list[0].kwargs["Item"]["expires_at"] > 0
