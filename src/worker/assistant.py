@@ -38,9 +38,9 @@ def _unsure(lang):
     return {
         "mr-deva": "खात्रीशीर माहिती नाही. किसान कॉल सेंटर 1551 वर विचारा.",
         "hi-deva": "पक्की जानकारी नहीं। किसान कॉल सेंटर 1551 पर पूछें।",
-        "mr-latn": "Pakka mahiti nahi. Kisan Call Centre 1551 (free) var vichara.",
-        "hi-latn": "Pakka pata nahi. Kisan Call Centre 1551 (free) par poochhein.",
-    }.get(lang, "Verified information unavailable. Ask Kisan Call Centre 1551 (free).")
+        "mr-latn": "Pakki mahiti nahi. HELP pathva. Sheti 1551, jyeshtha 14567, mahila 181, emergency 112.",
+        "hi-latn": "Pakki jankari nahi. HELP bhejein. Kisan 1551, buzurg 14567, mahila 181, emergency 112.",
+    }.get(lang, "No verified answer. Text HELP. Farmers 1551, elders 14567, women 181, emergency 112.")
 
 
 def _tool_config():
@@ -80,7 +80,7 @@ def _deterministic(text, lang):
         return _unsure(lang), None
     entry = max(matches, key=lambda pair: pair[0])[1]
     host = urlsplit(entry["official_url"]).netloc.removeprefix("www.")
-    if lang == "en":
+    if lang in ("en", "auto"):
         reply = entry["summary_en"]
         if len(reply + " Src " + host) <= 140:
             reply += " Src " + host

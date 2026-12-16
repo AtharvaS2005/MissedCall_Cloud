@@ -5,7 +5,9 @@
       "PM Kisan",
       "PM-KISAN",
       "प्रधानमंत्री किसान",
-      "पीएम किसान"
+      "पीएम किसान",
+      "kisan samman",
+      "pm kisan paisa"
     ],
     "audience": "Eligible landholding farmer families, subject to exclusions",
     "summary_en": "PM-KISAN: Eligible farmers receive Rs6000/year in three instalments.",
@@ -26,7 +28,9 @@
       "pik vima",
       "crop insurance",
       "फसल बीमा",
-      "पीक विमा"
+      "पीक विमा",
+      "bima",
+      "insurance"
     ],
     "audience": "Farmers growing notified crops in notified areas",
     "summary_en": "PMFBY: Crop insurance for notified crops and areas. Report crop loss or ask for help: 14447.",
@@ -129,7 +133,10 @@
       "old age pension",
       "vruddha pension",
       "वृद्धावस्था पेंशन",
-      "वृद्ध पेन्शन"
+      "वृद्ध पेन्शन",
+      "pension",
+      "budhapa pension",
+      "old age"
     ],
     "audience": "Eligible elderly people",
     "summary_en": "NSAP includes old-age pension. Ask the state social welfare department about eligibility and applications.",
@@ -205,7 +212,10 @@
       "ration card",
       "rashan",
       "रेशन कार्ड",
-      "राशन कार्ड"
+      "राशन कार्ड",
+      "ration",
+      "rashan card",
+      "free ration"
     ],
     "audience": "Eligible AAY and priority households",
     "summary_en": "NFSA: Priority households get 5kg/person/month; AAY households get 35kg/family/month. State rules decide eligibility.",
@@ -237,7 +247,10 @@
       "PMJAY",
       "Ayushman Bharat",
       "आयुष्मान भारत",
-      "आयुष्मान"
+      "आयुष्मान",
+      "ayushman",
+      "ayushman card",
+      "golden card"
     ],
     "audience": "Eligible beneficiary families",
     "summary_en": "PM-JAY: Eligible families have hospital cover up to Rs5 lakh/year at empanelled hospitals. Check eligibility first.",
@@ -302,7 +315,9 @@
       "112",
       "emergency",
       "आपत्कालीन",
-      "आपातकाल"
+      "आपातकाल",
+      "police",
+      "help me"
     ],
     "audience": "People needing emergency help",
     "summary_en": "Emergency police, fire or medical help: call 112.",
@@ -317,7 +332,9 @@
       "181",
       "women helpline",
       "mahila helpline",
-      "महिला हेल्पलाइन"
+      "महिला हेल्पलाइन",
+      "mahila",
+      "women safety"
     ],
     "audience": "Women seeking support",
     "summary_en": "Women helpline: call 181 for support.",

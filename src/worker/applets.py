@@ -203,6 +203,16 @@ def fetch_live_agmarknet(commodity: str, market: str = "Lasalgaon", *, diagnose=
         for level, rows in groups:
             if rows:
                 rows.sort(key=lambda r: (Decimal(str(r["modal_price"])), str(r["market"])))
+                if level == "national":
+                    # The cheapest market in another state misleads; report the spread instead.
+                    prices = [Decimal(str(r["modal_price"])) for r in rows]
+                    mid = len(prices) // 2
+                    median = prices[mid] if len(prices) % 2 else (prices[mid - 1] + prices[mid]) / 2
+                    return {**rows[mid], "source": "DATA_GOV_IN_LIVE", "requested_market": market,
+                            "resolution": level, "alternatives": rows[:3],
+                            "national_count": len(rows), "national_median": str(median.quantize(Decimal("1"))),
+                            "national_min": str(prices[0]), "national_max": str(prices[-1]),
+                            "coverage_complete": int(payload.get("total", len(today))) <= len(payload.get("records", []))}
                 return {**rows[0], "source": "DATA_GOV_IN_LIVE", "requested_market": market,
                         "resolution": level, "alternatives": rows[:3] if level == "national" else [],
                         "coverage_complete": int(payload.get("total", len(today))) <= len(payload.get("records", []))}
@@ -324,10 +334,17 @@ def build_deterministic_fallback_reply(intent: str, data: dict[str, Any], lang_m
     if intent == "MANDI":
         if data.get("source") == "UNAVAILABLE":
             return f"{data['market']} {data['commodity']}: Price unavailable, try later."
+        if data.get("resolution") == "national":
+            return (f"{data['requested_market']}: no report yet today. {data['commodity']} across "
+                    f"{data['national_count']} mkts in India {data['arrival_date']}: median Rs{data['national_median']}/qtl "
+                    f"(Rs{data['national_min']}-{data['national_max']}). Src AGMARKNET.")
         prefix = "Historical " if data.get("resolution") == "historical" else ""
-        if data.get("resolution") in {"district", "state", "national"}:
-            prefix = f"{data['requested_market']}: no report found today. "
-        reply = (f"{prefix}{data['commodity']} {data['market']} {data['arrival_date']}: "
+        if data.get("resolution") in {"district", "state"}:
+            prefix = f"{data['requested_market']}: no report today. Nearby: "
+        where = data["market"]
+        if data.get("resolution") in {"district", "state"} and data.get("district"):
+            where = f"{data['market']} ({data['district']})"
+        reply = (f"{prefix}{data['commodity']} {where} {data['arrival_date']}: "
                  f"Rs{data['modal_price']}/qtl. Src AGMARKNET.")
         return reply
     return data["reply"]

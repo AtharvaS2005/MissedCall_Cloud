@@ -40,17 +40,19 @@ def sms(reply):
     ([row("Pune", "Pune", price="100"), row("Pimpalgaon")], "district", "Pimpalgaon"),
     ([row("Delhi", "Delhi", "Delhi", "100"), row("Pune", "Pune")], "state", "Pune"),
     ([row("Delhi", "Delhi", "Delhi", "1700"), row("Agra", "Agra", "Uttar Pradesh", "1500"),
-      row("Indore", "Indore", "Madhya Pradesh", "1600"), row("Surat", "Surat", "Gujarat", "1800")], "national", "Agra"),
+      row("Indore", "Indore", "Madhya Pradesh", "1600"), row("Surat", "Surat", "Gujarat", "1800")], "national", "median Rs1650"),
 ])
 def test_daily_resolution(records, level, expected):
     with patch("urllib.request.urlopen", return_value=response({"records": records})) as opened:
         result = applets.fetch_live_agmarknet("kanda", "LASALGAON")
     assert result["resolution"] == level
-    assert result["market"] == expected
+    if level != "national":
+        assert result["market"] == expected
     assert opened.call_count == 1
     assert opened.call_args.kwargs["timeout"] == 4
     if level == "national":
         assert [r["market"] for r in result["alternatives"]] == ["Agra", "Indore", "Delhi"]
+        assert (result["national_count"], result["national_min"], result["national_max"]) == (4, "1500", "1800")
     text = sms(applets.build_deterministic_fallback_reply("MANDI", result, "en"))
     assert expected in text and "16/12/2026" in text and "AGMARKNET" in text
 
