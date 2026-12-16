@@ -45,11 +45,12 @@ Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?
 | `soyabean msp`, `हमीभाव कापूस`, `gehu ka msp` | Minimum support price for 19 crops | Cabinet decisions: kharif 2026-27 (13 May 2026), rabi marketing 2027-28 (30 Sep 2026) |
 | `KANDA LASALGAON`, `कांदा भाव लासलगाव` | Today's modal price with market and date; if that market hasn't reported, the nearest district or state market, or the median across India | AGMARKNET (data.gov.in), live |
 | `MAUSAM NASHIK`, `kal nashik mein baarish hogi kya` | Rain chance, rainfall and temperature for the next 2 days, with a simple spraying rule | Open-Meteo, live |
-| Any other question, e.g. `pension kaise milega?` | A short answer with its official source, or "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
+| Any other question, e.g. `pension kaise milega?` | A short answer with its official source. If the model's answer is rejected, the verified scheme entry it names; otherwise "not sure, call <helpline>" | Amazon Bedrock with tools, checked by Bedrock Guardrails |
 | `wagle pani nahi aaya`, `पाणी नाही वागळे`, `central train late 20` | Records a community report. `PANI WAGLE` or `RAIL CENTRAL` returns what residents report, shown as confirmed only once 2+ different phones agree and always labelled unverified | DynamoDB; water reports expire after 3 h, train reports after 1 h |
 | `ALERT THANE`, `इशारा ठाणे`, `ALERT 400601` | The official disaster warning in force for that district or state (event, severity, valid till), or "no active official alert" | NDMA SACHET, India's Common Alerting Protocol feed used by IMD and state disaster authorities. A scheduled Lambda reads it every 15 minutes. |
 | `ALERT ON THANE` | Subscribes: when an official alert names your district or state, it is texted to you once. `ALERT OFF` stops. | EventBridge Scheduler → Lambda → SMS |
 | `FRAUD`, `mere paise kat gaye`, `फसवणूक` | What to do after an unauthorised debit (1930 + bank) and the deadline that keeps your loss at zero. Switches automatically to the new rule on 1 Jan 2027 (5 calendar days; 85% of losses up to Rs50,000 refunded, max Rs25,000) | RBI directions: Responsible Business Conduct 2025, Third Amendment 2026 |
+| `CHECK <suspicious SMS>`, `JANCH …`, `तपासा …`, or just **forward the SMS** | `LIKELY SCAM` or `BE CAREFUL`, naming the warning signs found (a link that isn't to a .gov.in/.nic.in site, a request for OTP/PIN, a KYC or block threat, a prize, a fee, urgency, "call this number", an app to install) and 1930. It never calls a message genuine | Deterministic rules (`src/worker/scamcheck.py`); a forwarded message with strong signs is checked even without `CHECK` |
 | `ROJGAR`, `मनरेगा मजुरी`, `rojgar kerala` | Daily wage for rural jobs in that state (default Maharashtra, Rs317) and the 125-day guarantee | Gazette S.O. 3518(E), 30 Jun 2026 (VB-G RAM G, which replaced MGNREGA); PIB |
 | `RATION PHH 4`, `ration AAY`, `रेशन किती मिळते` | Grain a family is owed: 5 kg per person (priority card), 35 kg per family (Antyodaya), free till Dec 2028 | National Food Security Act; Cabinet decision 29 Nov 2023 |
 | `PIN 400601` | District, state and post offices for a PIN code | India Post directory via data.gov.in, cached 30 days |
@@ -77,6 +78,7 @@ The knowledge file (`src/worker/schemes.json`) covers 23 schemes and helplines. 
 - **Disaster alerts are only as complete as SACHET.** If the feed cannot be read, the reply never claims "no alert". Pushes go only to real phones that subscribed by SMS.
 - **No wage payment deadline or ration helpline numbers:** we could not confirm them from an official source, so they are left out.
 - SOS is **not** an emergency service: every SAFE/SOS reply points to 112.
+- **The scam check reads only the message text.** It can't tell who sent it, so it reports warning signs and never says a message is genuine.
 
 ## 3. Architecture
 
@@ -124,7 +126,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (353)
+# tests (415)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 
@@ -156,6 +158,7 @@ src/worker/stats.py    impact counters and CloudWatch metrics
 src/worker/assistant.py Bedrock tool use + Guardrails grounding
 src/worker/schemes.json verified scheme and helpline facts
 src/worker/safety.py   trusted contacts and SOS
+src/worker/scamcheck.py warning signs in a forwarded suspicious SMS
 src/worker/gsm_guard.py one-segment SMS guard
 src/telemetry/app.py   /traces, /stats and /health
 frontend/              React browser handset + live AWS pipeline view

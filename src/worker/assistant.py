@@ -95,7 +95,24 @@ def _deterministic(text, lang):
 
 
 def answer_free_text(text: str, lang: str) -> dict:
-    """Return reply, grounding/provenance, token usage and guardrail status."""
+    """Return reply, grounding/provenance, token usage and guardrail status.
+
+    If the model's answer is rejected (not grounded, blocked by the guardrail, too long, or malformed),
+    the model's text is never sent. When the question clearly names a scheme in the verified file,
+    the user gets that verified text instead of "not sure", the same text the offline path sends.
+    """
+    result = _answer_with_model(text, lang)
+    if result["grounded"]:
+        return result
+    reply, entry = _deterministic(text, _language(text, lang))
+    if entry:
+        result.update(reply=reply, grounded=True, sources=[entry["source"]])
+        if "lookup_scheme" not in result["tools_used"]:
+            result["tools_used"].append("lookup_scheme")
+    return result
+
+
+def _answer_with_model(text: str, lang: str) -> dict:
     lang = _language(text, lang)
     result = {"reply": _unsure(lang), "grounded": False, "sources": [], "tools_used": [],
               "in_tokens": 0, "out_tokens": 0, "guardrail": "SKIPPED"}

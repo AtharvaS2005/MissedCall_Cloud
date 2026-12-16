@@ -7,7 +7,7 @@ Demo Day, Techfest IIT Bombay, 17 Dec 2026. You get 3 minutes of demo, then 2 mi
 - **B, phones and screen.** Runs the laptop (browser handset with the AWS pipeline on the projector), the gateway Android phone, and the teammate phone that receives the SOS.
 
 ## On the projector
-The browser handset (the CloudFront URL) shows the AWS pipeline on the right. A large-text sticky note or slide shows **the gateway phone number** and three commands: `KANDA LASALGAON`, `pension kaise milega?`, `SOS`.
+The browser handset (the CloudFront URL) shows the AWS pipeline on the right. A large-text sticky note or slide shows **the gateway phone number** and three commands: `KANDA LASALGAON`, `PM Kisan kaise milega?`, `SOS`.
 
 ---
 
@@ -32,7 +32,9 @@ The browser handset (the CloudFront URL) shows the AWS pipeline on the right. A 
 ### 1:05–1:45 · Live: a judge asks, in their own words
 *(A turns to a judge.)*
 
-> "Sir/Ma'am, could you text this number from your own phone, in Hindi or English, anything like *'pension kaise milega?'*"
+> "Sir/Ma'am, could you text this number from your own phone, in Hindi or English, anything like *'PM Kisan kaise milega?'*"
+
+*(Use PM-KISAN for the live question: it returned a sourced answer in the 16 Dec smoke test. Pension questions now get the verified NSAP entry, but it is generic, so don't lead with it.)*
 
 *(While they type, B runs the same question on the browser handset so the projector shows the pipeline.)*
 
@@ -102,7 +104,10 @@ The gateway gets a reply in milliseconds while the slow work (government APIs, B
 The reply says so. It then gives the same district, then the state, then the median across every market reporting today with the range, always with market and date. We never show an old or invented price as today's.
 
 **"What about rail and water? Your earlier version mentioned them."**
-There's no official live API for Mumbai suburban trains or ward water supply, so those commands say so and point to the official source. We replaced them with live weather, because a wrong train time is worse than none.
+There's no official live feed for Mumbai suburban trains or ward water supply, so we don't invent one. Residents report instead: `WAGLE PANI NAHI` or `CENTRAL TRAIN LATE 20`. `PANI WAGLE` returns what neighbours reported, shown as confirmed only once 2 different phones agree, and always labelled unverified. Reports expire in hours, because a stale train time is worse than none.
+
+**"What about SMS scams? Rural users get fake KYC and PM-KISAN messages."**
+Forward the suspicious SMS to us, or send `CHECK` and the message. The reply names the warning signs, such as a link that isn't a .gov.in site, a request for an OTP, a block threat or a fee, and gives 1930. It never says a message is genuine, only what looks wrong. `FRAUD` covers the case after money is lost.
 
 **"Is SOS a real emergency service?"**
 No, and every reply says to call 112. It alerts up to three people the user chose. Three missed calls work for when typing is unsafe.
@@ -122,4 +127,4 @@ API Gateway for the webhooks. Lambda on arm64 for cheap compute. SQS with a DLQ 
 - **58.6%** of rural women have ever used the internet (NFHS-6), so about 4 in 10 still haven't
 - **88%** of farm holdings are under 2 hectares (Agriculture Census 2021-22, provisional)
 - **141** mandis reporting onion prices on the day we tested
-- **228** unit tests
+- **415** unit tests

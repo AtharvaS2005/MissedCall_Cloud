@@ -48,8 +48,11 @@ def test_tool_conversation_and_guardrail(monkeypatch, action, grounded):
     with patch("assistant.boto3.client", return_value=client):
         result = assistant.answer_free_text("PM Kisan benefits?", "en")
     validate(result)
-    assert result["grounded"] is grounded
     assert result["guardrail"] == ("PASSED" if grounded else "BLOCKED")
+    if grounded:
+        assert result["reply"] == "PM-KISAN: Rs6000/year for eligible farmers. Src pmkisan.gov.in"
+    else:
+        assert_verified_not_model(result, "PM-KISAN: Rs6000/year for eligible farmers. Src pmkisan.gov.in")
     assert result["in_tokens"] == 40 and result["out_tokens"] == 20
     assert result["tools_used"] == ["lookup_scheme"]
     assert client.converse.call_args.kwargs["modelId"] == "test-model"
@@ -77,6 +80,20 @@ def test_unknown_and_ambiguous_keyword_not_grounded():
             assert not result["grounded"]
 
 
+PM_KISAN_FILE = next(e for e in assistant._schemes() if e["id"] == "PM_KISAN")["summary_en"]
+
+
+def assert_verified_not_model(result, model_text):
+    """A rejected model answer is never sent; a question naming a scheme gets the verified file text."""
+    assert result["reply"] != model_text
+    assert result["grounded"] and result["reply"].startswith(PM_KISAN_FILE[:40])
+    assert result["sources"] == ["https://pmkisan.gov.in/"]
+
+
+def assert_unsure(result):
+    assert not result["grounded"] and result["reply"] == assistant._unsure("en")
+
+
 def model_answer():
     """A model that looks up PM-KISAN and answers from it, so the reply reaches the guardrail."""
     client = MagicMock()
@@ -85,25 +102,38 @@ def model_answer():
     return client
 
 
+MODEL_TEXT = "PM-KISAN: Rs6000/year in 3 instalments. Src pmkisan.gov.in"
+
+
+@pytest.mark.parametrize("question", ["PM Kisan", "koi madad milegi kya?"])
 @pytest.mark.parametrize("guard_error", [False, True])
-def test_guardrail_failure_no_bypass(monkeypatch, guard_error):
+def test_guardrail_failure_no_bypass(monkeypatch, guard_error, question):
     monkeypatch.setenv("GUARDRAIL_ID", "guard")
     client = model_answer()
     client.apply_guardrail.side_effect = RuntimeError("guard offline") if guard_error else None
     client.apply_guardrail.return_value = {"action": "GUARDRAIL_INTERVENED"}
     with patch("assistant.boto3.client", return_value=client):
-        result = assistant.answer_free_text("PM Kisan", "en")
-    assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+        result = assistant.answer_free_text(question, "en")
+    assert result["guardrail"] == "BLOCKED"
+    if question == "PM Kisan":
+        assert_verified_not_model(result, MODEL_TEXT)
+    else:
+        assert_unsure(result)
     validate(result)
 
 
-def test_guardrail_without_grounding_policy_fails_closed(monkeypatch):
+@pytest.mark.parametrize("question", ["PM Kisan", "koi madad milegi kya?"])
+def test_guardrail_without_grounding_policy_fails_closed(monkeypatch, question):
     monkeypatch.setenv("GUARDRAIL_ID", "guard")
     client = model_answer()
     client.apply_guardrail.return_value = {"action": "NONE"}
     with patch("assistant.boto3.client", return_value=client):
-        result = assistant.answer_free_text("PM Kisan", "en")
-    assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+        result = assistant.answer_free_text(question, "en")
+    assert result["guardrail"] == "BLOCKED"
+    if question == "PM Kisan":
+        assert_verified_not_model(result, MODEL_TEXT)
+    else:
+        assert_unsure(result)
 
 
 def test_offline_fallback_is_verified_text_and_skips_guardrail(monkeypatch):
@@ -173,12 +203,17 @@ def test_model_thinking_is_not_part_of_sms():
     assert result["reply"] == final and result["grounded"]
 
 
-def test_unclosed_thinking_fails_closed():
+@pytest.mark.parametrize("question", ["PM Kisan benefits", "what benefits can I get"])
+def test_unclosed_thinking_fails_closed(question):
     client = MagicMock()
     client.converse.side_effect = [message([call()]), message([{"text": "<thinking>unfinished"}])]
     with patch("assistant.boto3.client", return_value=client):
-        result = assistant.answer_free_text("PM Kisan benefits", "en")
-    assert not result["grounded"] and "thinking" not in result["reply"]
+        result = assistant.answer_free_text(question, "en")
+    assert "thinking" not in result["reply"]
+    if question.startswith("PM Kisan"):
+        assert_verified_not_model(result, "<thinking>unfinished")
+    else:
+        assert_unsure(result)
 
 
 def test_long_answer_gets_one_bounded_rewrite():
@@ -192,12 +227,32 @@ def test_long_answer_gets_one_bounded_rewrite():
     assert result["in_tokens"] == 60 and result["out_tokens"] == 30
 
 
-def test_oversized_rewrite_fails_closed():
+@pytest.mark.parametrize("question", ["PM Kisan", "tell me about benefits"])
+def test_oversized_rewrite_fails_closed(question):
     client = MagicMock()
     client.converse.side_effect = [message([call()]), message([{"text": "long " * 40}]), message([{"text": "still long " * 40}])]
     with patch("assistant.boto3.client", return_value=client):
-        result = assistant.answer_free_text("PM Kisan", "en")
-    assert not result["grounded"] and client.converse.call_count == 3
+        result = assistant.answer_free_text(question, "en")
+    assert client.converse.call_count == 3 and "long" not in result["reply"]
+    if question == "PM Kisan":
+        assert_verified_not_model(result, "still long " * 40)
+    else:
+        assert_unsure(result)
+
+
+@pytest.mark.parametrize("question", ["pension kaise milega?", "old age pension kaise milega", "vidhwa pension"])
+def test_pension_question_gets_verified_text_when_model_answer_is_blocked(monkeypatch, question):
+    """Demo-day smoke tests saw pension questions end in "not sure"; they now get the verified entry."""
+    monkeypatch.setenv("GUARDRAIL_ID", "guard")
+    client = MagicMock()
+    client.converse.side_effect = [message([call(args={"scheme_id": "NSAP_OLD_AGE"})], "tool_use"),
+                                   message([{"text": "Pension: Rs5000/month for all. Src nsap.nic.in"}])]
+    client.apply_guardrail.return_value = {"action": "GUARDRAIL_INTERVENED"}
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text(question, "auto")
+    validate(result)
+    assert result["grounded"] and "5000" not in result["reply"]
+    assert "pension" in result["reply"].lower() and "nsapdemo.nic.in" in result["reply"]
 
 
 @pytest.mark.parametrize("used,grounded,ttl,text", [
