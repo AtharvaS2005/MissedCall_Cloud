@@ -146,7 +146,14 @@ def test_scheme_metadata():
                   "tools_used": [], "in_tokens": 0, "out_tokens": 0, "guardrail": "SKIPPED"})
 
 
-def test_worker_integration_tokens_cache_and_guard(monkeypatch):
+@pytest.mark.parametrize("used,grounded,ttl,text", [
+    ([], True, 86400, "PM Kisan"),
+    (["get_weather"], True, 10800, "Will it rain?"),
+    (["get_mandi_price"], True, 21600, "What is the price?"),
+    ([], False, None, "Unknown question"),
+    ([], True, 86400, "ASK PM KISAN"),
+])
+def test_worker_integration_tokens_cache_and_guard(monkeypatch, used, grounded, ttl, text):
     monkeypatch.setenv("DDB_TABLE_NAME", "test")
     table = MagicMock()
     table.get_item.return_value = {}
@@ -156,11 +163,18 @@ def test_worker_integration_tokens_cache_and_guard(monkeypatch):
         spec = importlib.util.spec_from_file_location("test_worker_app", Path(__file__).resolve().parents[1] / "src/worker/app.py")
         worker = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(worker)
-    answer = {"reply": "PM-KISAN: Rs6000/year for eligible farmers.", "grounded": True,
-              "in_tokens": 25, "out_tokens": 10, "guardrail": "PASSED", "sources": [], "tools_used": []}
-    with patch("assistant.answer_free_text", return_value=answer), patch.object(worker, "dispatch_sms", return_value="EMULATOR_ONLY"):
-        worker.handler({"Records": [{"body": json.dumps({"phone": "+910000000000", "text": "PM Kisan", "lang": "en"})}]}, None)
+    answer = {"reply": "PM-KISAN: Rs6000/year for eligible farmers.", "grounded": grounded,
+              "in_tokens": 25, "out_tokens": 10, "guardrail": "PASSED", "sources": [], "tools_used": used}
+    job = {"phone": "+910000000000", "text": text, "lang": "en"}
+    if text == "ASK PM KISAN":
+        job["textbee_sms_id"] = "test-id"
+    with patch("assistant.answer_free_text", return_value=answer) as ask, patch.object(worker, "dispatch_sms", return_value="EMULATOR_ONLY"):
+        worker.handler({"Records": [{"body": json.dumps(job)}]}, None)
+    ask.assert_called_once_with(text, "en")
     trace = table.put_item.call_args.kwargs["Item"]
     assert trace["tokens"] == 35 and trace["segments"] == 1
     assert trace["pipeline_steps"][-4:] == ["BEDROCK", "GUARDRAIL", "GSM_GUARD", "SMS_OUT"]
-    assert table.put_item.call_args_list[0].kwargs["Item"]["expires_at"] > 0
+    cached = [c.kwargs["Item"] for c in table.put_item.call_args_list if c.kwargs["Item"]["PK"].startswith("CACHE#")]
+    assert bool(cached) is grounded
+    if grounded:
+        assert cached[0]["expires_at"] - cached[0]["source_ts"] == ttl

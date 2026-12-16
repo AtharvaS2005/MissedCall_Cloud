@@ -325,9 +325,9 @@ def build_deterministic_fallback_reply(intent: str, data: dict[str, Any], lang_m
         if data.get("source") == "UNAVAILABLE":
             return f"{data['market']} {data['commodity']}: Price unavailable, try later."
         prefix = "Historical " if data.get("resolution") == "historical" else ""
+        if data.get("resolution") in {"district", "state", "national"}:
+            prefix = f"{data['requested_market']}: no report found today. "
         reply = (f"{prefix}{data['commodity']} {data['market']} {data['arrival_date']}: "
                  f"Rs{data['modal_price']}/qtl. Src AGMARKNET.")
-        if data.get("resolution") in {"district", "state", "national"}:
-            reply += f" {data['requested_market']}: no report found today."
         return reply
     return data["reply"]
