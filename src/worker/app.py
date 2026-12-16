@@ -23,6 +23,7 @@ from botocore.exceptions import ClientError
 
 from applets import FOLLOWUP_ALIASES, SCHEME_COMMANDS, build_deterministic_fallback_reply, classify_intent, resolve_applet_data
 from gsm_guard import sanitize_and_fit_sms
+import safety
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
 DDB_TABLE = os.environ["DDB_TABLE_NAME"]
@@ -128,6 +129,74 @@ def inject_rupee_trap(text: str) -> str:
     return trapped
 
 
+def claim_dispatch(source_id: str) -> bool:
+    """Idempotency: return False if this inbound SMS or missed call was already answered."""
+    try:
+        ddb.put_item(
+            Item={"PK": f"TEXTBEE#{source_id}", "SK": "DISPATCH", "expires_at": int(time.time()) + 31 * 86400},
+            ConditionExpression="attribute_not_exists(PK)",
+        )
+        return True
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        return False
+
+
+def handle_safety(job: dict[str, Any], phone: str, command: str, source_id: str | None,
+                  via_missed_calls: bool, t0: float) -> None:
+    """SAFE / SOS path: no cache, no LLM. Reply to the user and alert trusted contacts."""
+    trace_id = job.get("trace_id") or uuid.uuid4().hex[:12]
+    real_phone = bool(source_id)
+    if real_phone and not claim_dispatch(source_id):
+        return
+    result = safety.handle(ddb, phone, command, session=job.get("session"), via_missed_calls=via_missed_calls)
+    fanout_status = []
+    for number, message in result["fanout"]:
+        if not real_phone:
+            fanout_status.append("EMULATOR_ONLY")  # the public browser demo never texts real numbers
+            continue
+        try:
+            fanout_status.append(dispatch_sms(number, str(sanitize_and_fit_sms(message)["text"]), textbee_test=True))
+        except Exception:
+            fanout_status.append("DISPATCH_ERROR")
+    sms_pkg = sanitize_and_fit_sms(result["reply"])
+    try:
+        delivery_status = dispatch_sms(phone, str(sms_pkg["text"]), textbee_test=real_phone)
+    except Exception:
+        delivery_status = "DISPATCH_ERROR_FALLBACK"
+    now_epoch = int(time.time())
+    steps = ["API_GW", "SQS", "LAMBDA", "DDB_SAFE"]
+    if result["fanout"]:
+        steps.append("SOS_FANOUT")
+    steps.extend(["GSM_GUARD", "SMS_OUT"])
+    ddb.put_item(Item={
+        "PK": f"{'PRIVATE_TRACE' if real_phone else 'TRACE'}#{datetime.now(timezone.utc).strftime('%Y-%m-%d')}",
+        "SK": f"TS#{int(time.time() * 1000)}#{trace_id[:8]}",
+        "trace_id": trace_id,
+        "channel": job.get("channel", "EMULATOR"),
+        "phone_masked": mask_phone(phone),
+        "raw_query": "3 MISSED CALLS" if via_missed_calls else command,
+        "intent": result["intent"],
+        "reply": sms_pkg["text"],
+        "cache_hit": False,
+        "encoding": sms_pkg["encoding"],
+        "units": sms_pkg["units"],
+        "segments": sms_pkg["segments"],
+        "raw_encoding": sms_pkg["raw_encoding"],
+        "raw_segments": sms_pkg["raw_segments"],
+        "saved_segments_vs_raw": sms_pkg["saved_segments_vs_raw"],
+        "tokens": 0,
+        "latency_ms": max(1, int((time.time() - t0) * 1000)),
+        "cost_inr": estimate_aws_cost_inr(True, 0, 0),
+        "status": delivery_status,
+        "sos_alerts": len(result["fanout"]),
+        "sos_alert_status": fanout_status,
+        "pipeline_steps": steps,
+        "expires_at": now_epoch + 604800,
+    })
+
+
 def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
     for record in event.get("Records", []):
         t0 = time.time()
@@ -140,6 +209,23 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         lang_mode = job.get("lang", "mr-latn")
         simulate_rupee_trap = bool(job.get("simulate_rupee_trap", False))
         allow_unicode = lang_mode.endswith("-deva")
+
+        # Replies to real phones (SMS or missed call) go out through the gateway phone.
+        missedcall_id = job.get("missedcall_id")
+        if missedcall_id:
+            textbee_sms_id = missedcall_id
+        via_missed_calls = False
+        if missedcall_id:
+            if safety.record_missed_call(ddb, phone):
+                raw_text, via_missed_calls = "SOS", True
+            else:
+                # A missed call refreshes the caller's last price or weather query; new callers get HELP.
+                last = ddb.get_item(Key={"PK": f"PROFILE#{phone}", "SK": "LAST"}).get("Item") or {}
+                raw_text = str(last.get("command") or "HELP")
+        command_upper = " ".join(raw_text.upper().split()).rstrip("?.! ")
+        if safety.is_safety_command(command_upper):
+            handle_safety(job, phone, command_upper, textbee_sms_id, via_missed_calls, t0)
+            continue
 
         now_epoch = int(time.time())
         scheme = SCHEME_COMMANDS.get(raw_text) if textbee_sms_id else None
@@ -255,15 +341,11 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                 ddb.put_item(Item=cache_item)
 
         if textbee_sms_id:
-            try:
-                ddb.put_item(
-                    Item={"PK": f"TEXTBEE#{textbee_sms_id}", "SK": "DISPATCH", "expires_at": now_epoch + 31 * 86400},
-                    ConditionExpression="attribute_not_exists(PK)",
-                )
-            except ClientError as exc:
-                if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
-                    raise
+            if not claim_dispatch(textbee_sms_id):
                 continue
+            if intent in {"MANDI", "WEATHER"}:
+                ddb.put_item(Item={"PK": f"PROFILE#{phone}", "SK": "LAST", "command": route["normalized_query"],
+                                   "expires_at": now_epoch + 90 * 86400})
             topic = scheme or (intent if intent in {"MANDI", "RAIL", "WATER"} else None)
             if remember_topic and topic:
                 context_item = {
