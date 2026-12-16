@@ -1,12 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-STACK_NAME="${STACK_NAME:-missedcall-cloud}"
+# All settings and secrets come from a local, git-ignored file (default: deploy.env).
+# Copy deploy.env.example to deploy.env and fill it in. Every parameter is passed on
+# every deploy, because parameters left out of an update can fall back to their
+# empty template defaults and silently switch off real SMS.
+ENV_FILE="${ENV_FILE:-deploy.env}"
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "Missing $ENV_FILE. Copy deploy.env.example to $ENV_FILE and fill it in." >&2
+  exit 1
+fi
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+
+STACK_NAME="${STACK_NAME:-missedcall-cloud-dev}"
 REGION="${AWS_REGION:-ap-south-1}"
+
+if [[ "$STACK_NAME" == "missedcall-cloud" && -z "${TEXTBEE_API_KEY:-}" && "${ALLOW_EMPTY_TEXTBEE:-0}" != "1" ]]; then
+  echo "Refusing to deploy the live stack without TextBee settings (they would be wiped)." >&2
+  echo "Fill them in $ENV_FILE, or set ALLOW_EMPTY_TEXTBEE=1 if that is really intended." >&2
+  exit 1
+fi
 
 echo "==> [1/4] Building & deploying AWS SAM stack ($STACK_NAME in $REGION)..."
 sam build
-sam deploy --stack-name "$STACK_NAME" --region "$REGION" --no-confirm-changeset --resolve-s3 --capabilities CAPABILITY_IAM
+sam deploy --stack-name "$STACK_NAME" --region "$REGION" --no-confirm-changeset --resolve-s3 \
+  --capabilities CAPABILITY_IAM \
+  --parameter-overrides \
+    "SmsMode=${SMS_MODE:-EMULATOR_ONLY}" \
+    "DataGovApiKey=${DATA_GOV_API_KEY:-}" \
+    "TextBeeSendUrl=${TEXTBEE_SEND_URL:-}" \
+    "TextBeeApiKey=${TEXTBEE_API_KEY:-}" \
+    "TextBeeWebhookSecret=${TEXTBEE_WEBHOOK_SECRET:-}" \
+    "TextBeeDeviceId=${TEXTBEE_DEVICE_ID:-}" \
+    "TextBeeTestPhone=${TEXTBEE_TEST_PHONE:-}" \
+    "DltEntityId=${DLT_ENTITY_ID:-}" \
+    "DltTemplateId=${DLT_TEMPLATE_ID:-}" \
+    "DemoOpenUntil=${DEMO_OPEN_UNTIL:-0}" \
+    "MissedCallSecret=${MISSEDCALL_SECRET:-}" \
+    "AssistantModelId=${ASSISTANT_MODEL_ID:-apac.amazon.nova-lite-v1:0}" \
+    "EnableGuardrail=${ENABLE_GUARDRAIL:-false}"
 
 get_output() {
   aws cloudformation describe-stacks \

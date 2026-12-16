@@ -25,3 +25,8 @@ frontend/*.local
 Thumbs.db
 
 *.tsbuildinfo
+
+# Local deploy settings and secrets
+deploy.env
+.env*
+!deploy.env.example
