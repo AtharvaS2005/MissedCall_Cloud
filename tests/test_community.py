@@ -138,7 +138,7 @@ def test_worker_routes_reports_menu_and_bachao(worker_env):
     run({"trace_id": "r5", "phone": C, "channel": "SMS", "text": "bachao", "textbee_sms_id": "r5"})
     replies = [m for _, m in sent]
     assert "reported by 2 people" in replies[2]
-    assert "1 Mandi bhav" in replies[3]
+    assert "1 Bhav/MSP" in replies[3]
     assert "No trusted contacts" in replies[4]
     trace = [i for k, i in table.items.items() if k[0].startswith("PRIVATE_TRACE#") and i["trace_id"] == "r3"][0]
     assert trace["intent"] == "WATER_STATUS" and "DDB_REPORTS" in trace["pipeline_steps"]

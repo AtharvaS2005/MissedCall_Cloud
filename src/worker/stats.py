@@ -23,6 +23,7 @@ TOPICS = {
     "MANDI": "prices", "WEATHER": "weather", "ASK": "schemes", "HELP": "menu", "SAFE": "safety", "SOS": "safety",
     "WATER_REPORT": "community", "WATER_STATUS": "community", "TRAIN_REPORT": "community",
     "TRAIN_STATUS": "community", "RAIL": "community", "WATER": "community",
+    "AIR": "air", "MSP": "msp", "CERTIFICATE": "certificates",
 }
 
 

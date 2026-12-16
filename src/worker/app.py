@@ -24,6 +24,7 @@ from botocore.exceptions import ClientError
 from applets import FOLLOWUP_ALIASES, SCHEME_COMMANDS, build_deterministic_fallback_reply, classify_intent, resolve_applet_data
 from gsm_guard import sanitize_and_fit_sms
 import community
+import facts
 import safety
 import stats
 import understand
@@ -228,6 +229,11 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         if menu:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, {"intent": "HELP", "reply": menu}, textbee_sms_id, t0, None, raw_text)
+            continue
+        fact = facts.handle(ddb, raw_text)
+        if fact:
+            if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                send_direct(job, phone, fact, textbee_sms_id, t0, "DDB_AQI" if fact["intent"] == "AIR" else None, raw_text)
             continue
         report = community.handle(ddb, phone, raw_text, session=job.get("session"))
         if report:

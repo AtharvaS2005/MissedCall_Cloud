@@ -16,14 +16,15 @@ from community import INDIC_DIGITS
 
 MENU_WORDS = {"HELP", "MENU", "MADAD", "MADAT", "START", "HI", "HELLO", "HII", "NAMASTE", "NAMASKAR", "INFO",
               "?", "0", "मदत", "मदद", "नमस्ते", "नमस्कार", "मेनू", "हेल्प"}
-MENU = ("Reply 1 Mandi bhav, 2 Mausam, 3 Pani/train report, 4 Yojana sawal, 5 Suraksha SOS. "
-        "Or ask in Hindi/Marathi/English. Missed call = last answer")
+MENU = ("Reply 1 Bhav/MSP, 2 Mausam/Hava, 3 Dakhla (certificate), 4 Yojana, 5 Pani/train report, 6 SOS. "
+        "Or ask in Hindi/Marathi/English")
 SUBMENU = {
-    "1": "Bhav: send crop + market, e.g. KANDA LASALGAON or TOMATO PUNE. Later a missed call repeats it",
-    "2": "Mausam: send MAUSAM + your town, e.g. MAUSAM NASHIK. Typing in Marathi or Hindi also works",
-    "3": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
-    "4": "Yojana: just ask, e.g. pension kaise milega, ration card, PM Kisan, Ayushman. Answers from official sites",
-    "5": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
+    "1": "Bhav: KANDA LASALGAON or TOMATO PUNE. Govt MSP: MSP SOYABEAN or MSP KAPUS. A missed call repeats your last answer",
+    "2": "Mausam: MAUSAM NASHIK. Air quality: HAVA THANE (37 Maharashtra cities). Marathi/Hindi typing also works",
+    "3": "Dakhla: send e.g. UTPANNA DAKHLA, JAAT DAKHLA, RAHIVASI DAKHLA, NAVIN RATION. Get where to apply + legal deadline",
+    "4": "Yojana: just ask, e.g. pension kaise milega, PM Kisan, Ayushman. Answers from official sites",
+    "5": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
+    "6": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
 }
 
 COMMODITY_WORDS = {

@@ -23,7 +23,7 @@ export interface TraceItem {
   channel: ChannelType;
   phone_masked: string;
   raw_query: string;
-  intent: "MANDI" | "WEATHER" | "RAIL" | "WATER" | "ASK" | "SAFE" | "SOS" | "HELP" | "WATER_REPORT" | "WATER_STATUS" | "TRAIN_REPORT" | "TRAIN_STATUS";
+  intent: "MANDI" | "WEATHER" | "RAIL" | "WATER" | "ASK" | "SAFE" | "SOS" | "HELP" | "WATER_REPORT" | "WATER_STATUS" | "TRAIN_REPORT" | "TRAIN_STATUS" | "AIR" | "MSP" | "CERTIFICATE";
   sos_alerts?: number;
   guardrail?: string;
   reply: string;

@@ -120,4 +120,4 @@ def test_missed_call_repeats_last_price_query(worker_env):
 def test_first_missed_call_gets_help(worker_env):
     table, sent = worker_env
     run({"trace_id": "h1", "phone": "+919123456789", "channel": "MISSED_CALL", "text": "", "missedcall_id": "hm1"})
-    assert sent[-1][0] == "+919123456789" and "1 MANDI BHAV" in sent[-1][1].upper()
+    assert sent[-1][0] == "+919123456789" and "1 BHAV/MSP" in sent[-1][1].upper()

@@ -1,0 +1,378 @@
+{
+ "note": "Kharif 2026-27 (Cabinet decision 13 May 2026) and Rabi marketing season 2027-28 (30 Sep 2026), as reported by DD News. Jowar omitted: not in the official release text we could verify.",
+ "urls": [
+  "https://ddnews.gov.in/en/cabinet-approves-higher-msp-for-14-kharif-crops-for-2026-27-marketing-season/",
+  "https://ddnews.gov.in/en/cabinet-approves-msp-hike-for-all-rabi-crops-for-2027-28-marketing-season/"
+ ],
+ "crops": [
+  {
+   "name": "Paddy",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     "Common",
+     2441
+    ],
+    [
+     "Grade A",
+     2461
+    ]
+   ],
+   "aliases": [
+    "PADDY",
+    "DHAN",
+    "BHAT",
+    "RICE",
+    "CHAWAL",
+    "धान",
+    "भात",
+    "तांदूळ",
+    "चावल"
+   ]
+  },
+  {
+   "name": "Maize",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     2410
+    ]
+   ],
+   "aliases": [
+    "MAIZE",
+    "MAKKA",
+    "MAKA",
+    "CORN",
+    "MAKKAI",
+    "मका",
+    "मक्का"
+   ]
+  },
+  {
+   "name": "Bajra",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     2900
+    ]
+   ],
+   "aliases": [
+    "BAJRA",
+    "BAJRI",
+    "बाजरी",
+    "बाजरा"
+   ]
+  },
+  {
+   "name": "Ragi",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     5205
+    ]
+   ],
+   "aliases": [
+    "RAGI",
+    "NACHNI",
+    "NACHANI",
+    "नाचणी",
+    "रागी"
+   ]
+  },
+  {
+   "name": "Tur",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     8450
+    ]
+   ],
+   "aliases": [
+    "TUR",
+    "TOOR",
+    "ARHAR",
+    "TUVAR",
+    "तूर",
+    "तुर",
+    "अरहर",
+    "तुअर"
+   ]
+  },
+  {
+   "name": "Moong",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     8780
+    ]
+   ],
+   "aliases": [
+    "MOONG",
+    "MUNG",
+    "MUG",
+    "मूग",
+    "मूंग"
+   ]
+  },
+  {
+   "name": "Urad",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     8200
+    ]
+   ],
+   "aliases": [
+    "URAD",
+    "UDID",
+    "UDAD",
+    "उडीद",
+    "उड़द",
+    "उडद"
+   ]
+  },
+  {
+   "name": "Groundnut",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     7517
+    ]
+   ],
+   "aliases": [
+    "GROUNDNUT",
+    "BHUIMUG",
+    "SHENGDANA",
+    "MOONGPHALI",
+    "MUNGFALI",
+    "भुईमूग",
+    "शेंगदाणा",
+    "मूंगफली"
+   ]
+  },
+  {
+   "name": "Sunflower seed",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     8343
+    ]
+   ],
+   "aliases": [
+    "SUNFLOWER",
+    "SURYAPHUL",
+    "SURAJMUKHI",
+    "सूर्यफूल",
+    "सूरजमुखी"
+   ]
+  },
+  {
+   "name": "Soybean",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     5708
+    ]
+   ],
+   "aliases": [
+    "SOYABEAN",
+    "SOYBEAN",
+    "SOYA",
+    "SOYABIN",
+    "सोयाबीन"
+   ]
+  },
+  {
+   "name": "Sesamum",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     10346
+    ]
+   ],
+   "aliases": [
+    "SESAMUM",
+    "SESAME",
+    "TIL",
+    "TEEL",
+    "तीळ",
+    "तिल"
+   ]
+  },
+  {
+   "name": "Nigerseed",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     null,
+     10052
+    ]
+   ],
+   "aliases": [
+    "NIGERSEED",
+    "NIGER",
+    "KARALE",
+    "RAMTIL",
+    "कारळे",
+    "रामतिल"
+   ]
+  },
+  {
+   "name": "Cotton",
+   "season": "2026-27",
+   "source": "Cabinet 13-May-26",
+   "msp": [
+    [
+     "Medium staple",
+     8267
+    ],
+    [
+     "Long staple",
+     8667
+    ]
+   ],
+   "aliases": [
+    "COTTON",
+    "KAPAS",
+    "KAPUS",
+    "KAPOOS",
+    "कापूस",
+    "कपास"
+   ]
+  },
+  {
+   "name": "Wheat",
+   "season": "RMS 2027-28",
+   "source": "Cabinet 30-Sep-26",
+   "msp": [
+    [
+     null,
+     2610
+    ]
+   ],
+   "aliases": [
+    "WHEAT",
+    "GAHU",
+    "GEHU",
+    "GEHUN",
+    "गहू",
+    "गेहूं",
+    "गेहूँ"
+   ]
+  },
+  {
+   "name": "Barley",
+   "season": "RMS 2027-28",
+   "source": "Cabinet 30-Sep-26",
+   "msp": [
+    [
+     null,
+     2286
+    ]
+   ],
+   "aliases": [
+    "BARLEY",
+    "JAU",
+    "JAV",
+    "जव",
+    "जौ"
+   ]
+  },
+  {
+   "name": "Gram",
+   "season": "RMS 2027-28",
+   "source": "Cabinet 30-Sep-26",
+   "msp": [
+    [
+     null,
+     5958
+    ]
+   ],
+   "aliases": [
+    "GRAM",
+    "CHANA",
+    "HARBHARA",
+    "CHANNA",
+    "हरभरा",
+    "चना"
+   ]
+  },
+  {
+   "name": "Lentil",
+   "season": "RMS 2027-28",
+   "source": "Cabinet 30-Sep-26",
+   "msp": [
+    [
+     null,
+     7390
+    ]
+   ],
+   "aliases": [
+    "LENTIL",
+    "MASOOR",
+    "MASUR",
+    "मसूर"
+   ]
+  },
+  {
+   "name": "Rapeseed-mustard",
+   "season": "RMS 2027-28",
+   "source": "Cabinet 30-Sep-26",
+   "msp": [
+    [
+     null,
+     6613
+    ]
+   ],
+   "aliases": [
+    "MUSTARD",
+    "RAPESEED",
+    "SARSON",
+    "MOHARI",
+    "MOHRI",
+    "मोहरी",
+    "सरसों"
+   ]
+  },
+  {
+   "name": "Safflower",
+   "season": "RMS 2027-28",
+   "source": "Cabinet 30-Sep-26",
+   "msp": [
+    [
+     null,
+     7215
+    ]
+   ],
+   "aliases": [
+    "SAFFLOWER",
+    "KARDAI",
+    "KUSUM",
+    "करडई",
+    "कुसुम"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "note": "Deadlines and appeal officers as notified under the Maharashtra Right to Public Services Act 2015 and listed on Aaple Sarkar service pages (checked 16 Dec 2026). Fees are not stated on those pages, so replies give none.",
+ "menu": "Which certificate? Reply DAKHLA + UTPANNA (income), RAHIVASI (domicile), JAAT (caste), NCL, JESHTHA (senior), JANMA (birth), or NAVIN RATION",
+ "services": [
+  {
+   "id": "income",
+   "reply": "Income certificate: apply at Setu/CSC or aaplesarkar.mahaonline.gov.in. By law: 15 days (Nayab Tahsildar). Late? Appeal to Tahsildar",
+   "aliases": [
+    "UTPANNA",
+    "UTPANN",
+    "UTPAN",
+    "INCOME",
+    "AAY",
+    "AAMDANI",
+    "उत्पन्न",
+    "आय",
+    "आमदनी"
+   ],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1251"
+  },
+  {
+   "id": "domicile",
+   "reply": "Domicile certificate: apply at Setu/CSC or aaplesarkar.mahaonline.gov.in. By law: 15 days (Tahsildar). Late? Appeal to SDO",
+   "aliases": [
+    "DOMICILE",
+    "RAHIVASI",
+    "RAHIWASI",
+    "NIVAS",
+    "NIWAS",
+    "ADHIVAS",
+    "DOMASAIL",
+    "रहिवासी",
+    "अधिवास",
+    "निवास",
+    "डोमिसाईल"
+   ],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1253"
+  },
+  {
+   "id": "caste",
+   "reply": "Caste cert: ID + address proof + 1 caste proof e.g. father's caste cert or school leaving cert. By law 45 days (SDO). Apply Setu/Aaple Sarkar",
+   "aliases": [
+    "CASTE",
+    "JAAT",
+    "JAT",
+    "JATI",
+    "JAATI",
+    "JATICHA",
+    "जात",
+    "जाति",
+    "जातीचा",
+    "जातीचे"
+   ],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1284"
+  },
+  {
+   "id": "ncl",
+   "reply": "Non-creamy layer: ID + address proof + income proof + caste cert. Apply Setu/Aaple Sarkar. By law 21 days (SDO). Late? Appeal Addl Collector",
+   "aliases": [
+    "NCL",
+    "NONCREAMY",
+    "NON-CREAMY",
+    "CREAMY",
+    "CRIMI",
+    "नॉन-क्रिमीलेअर",
+    "क्रिमीलेअर",
+    "क्रिमी",
+    "नॉनक्रिमी"
+   ],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1286"
+  },
+  {
+   "id": "senior",
+   "reply": "Senior citizen cert: apply at Setu/CSC or aaplesarkar.mahaonline.gov.in. By law: 7 days (Tahsildar). Late? Appeal to SDO",
+   "aliases": [
+    "SENIOR",
+    "JESHTHA",
+    "JYESHTHA",
+    "JESHTA",
+    "VARISHTHA",
+    "BUJURG",
+    "ज्येष्ठ",
+    "वरिष्ठ",
+    "बुजुर्ग"
+   ],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1255"
+  },
+  {
+   "id": "birth",
+   "reply": "Birth cert (village): Gram Sevak or aaplesarkar.mahaonline.gov.in. By law: 5 days. Late? Appeal to Asst BDO. In cities: municipal office",
+   "aliases": [
+    "BIRTH",
+    "JANM",
+    "JANMA",
+    "JANAM",
+    "जन्म",
+    "जन्माचा",
+    "जन्माचे"
+   ],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=2476"
+  },
+  {
+   "id": "ration_new",
+   "reply": "New ration card: apply on aaplesarkar.mahaonline.gov.in or at your Setu/CSC centre. Free grain rules: ask RATION YOJANA",
+   "aliases": [],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1381"
+  },
+  {
+   "id": "ration_add",
+   "reply": "Add a name to ration card: apply on aaplesarkar.mahaonline.gov.in or at your Setu/CSC centre",
+   "aliases": [],
+   "source": "https://aaplesarkar.mahaonline.gov.in/en/Login/Certificate_Documents?ServiceId=1383"
+  }
+ ]
+}
