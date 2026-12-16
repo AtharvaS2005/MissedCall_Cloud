@@ -24,6 +24,13 @@ if [[ "$STACK_NAME" == "missedcall-cloud" && -z "${TEXTBEE_API_KEY:-}" && "${ALL
   exit 1
 fi
 
+# sam build needs the Lambda runtime's Python (3.12) first on PATH.
+if command -v py >/dev/null 2>&1 && py -3.12 --version >/dev/null 2>&1; then
+  PY312_DIR="$(py -3.12 -c 'import os, sys; print(os.path.dirname(sys.executable))')"
+  command -v cygpath >/dev/null 2>&1 && PY312_DIR="$(cygpath "$PY312_DIR")"
+  export PATH="$PY312_DIR:$PATH"
+fi
+
 echo "==> [1/4] Building & deploying AWS SAM stack ($STACK_NAME in $REGION)..."
 sam build
 sam deploy --stack-name "$STACK_NAME" --region "$REGION" --no-confirm-changeset --resolve-s3 \
